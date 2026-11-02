@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Assign training pathways to employees and manage current assignments.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -46,14 +46,17 @@ if ($revokeid) {
     if ($asgn) {
         \local_trainingpathways\progress_service::revoke($revokeid);
     }
-    redirect(new moodle_url('/local/trainingpathways/assign.php'),
-        get_string('revoke_assignment', 'local_trainingpathways'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/trainingpathways/assign.php'),
+        get_string('revoke_assignment', 'local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── Handle form submission ─────────────────────────────────────────────────
 $notice = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (data_submitted()) {
     require_sesskey();
     $pid        = required_param('pathwayid',  PARAM_INT);
     $DB->get_record('local_tp_pathways', ['id' => $pid, 'status' => 'active'], '*', MUST_EXIST);
@@ -68,7 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $skipped = 0;
         foreach ($userids as $uid) {
             $uid = (int)$uid;
-            if (!$uid) continue;
+            if (!$uid) {
+                continue;
+            }
             $DB->get_record('user', ['id' => $uid, 'deleted' => 0, 'suspended' => 0], '*', MUST_EXIST);
             // Check for existing active assignment.
             if ($DB->record_exists('local_tp_assignments', ['pathwayid'=>$pid,'userid'=>$uid,'status'=>'active'])) {
@@ -81,8 +86,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($skipped) {
             $msg .= ' ' . get_string('already_assigned', 'local_trainingpathways');
         }
-        redirect(new moodle_url('/local/trainingpathways/assign.php', ['pathwayid'=>$pid]),
-            $msg, null, \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            new moodle_url('/local/trainingpathways/assign.php', ['pathwayid'=>$pid]),
+            $msg,
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     }
 }
 
@@ -112,9 +121,9 @@ $assignments = $DB->get_records_sql(
 $siteUsers = $DB->get_records_sql(
     "SELECT u.id, " . $DB->sql_concat('u.firstname',"' '",'u.lastname') . " AS fullname, u.email
        FROM {user} u
-      WHERE u.deleted = 0 AND u.id != :guestid AND u.id != :siteid
+      WHERE u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND u.id != :guestid
       ORDER BY u.lastname ASC, u.firstname ASC",
-    ['guestid' => $CFG->siteguest ?? 1, 'siteid' => $USER->id]
+    ['guestid' => $CFG->siteguest ?? 1]
 );
 
 $selectedPathway = $pathwayid ? $DB->get_record('local_tp_pathways', ['id'=>$pathwayid]) : null;
@@ -139,7 +148,7 @@ local_trainingpathways_render_header('assign');
       <li class="tp-help-step"><span class="tp-help-step-num">3</span><span><strong>Set a Target Date (optional)</strong> — this is the deadline by which the employee should complete the pathway. If the date passes and the pathway is not finished, the assignment will be flagged as overdue on the Team Dashboard.</span></li>
       <li class="tp-help-step"><span class="tp-help-step-num">4</span><span><strong>Click Assign</strong> — employees who already have an active assignment to the same pathway are automatically skipped (no duplicates created).</span></li>
     </ul>
-    <div class="tp-help-tip"><span class="tp-help-tip-icon">&#128161;</span><span><strong>Removing an assignment:</strong> Find the employee in the <em>Current Assignments</em> table below, then click the <strong>&times;</strong> button to revoke their assignment. This also removes their recorded progress for that pathway.</span></div>
+    <div class="tp-help-tip"><span class="tp-help-tip-icon">&#128161;</span><span><strong>Removing an assignment:</strong> Find the employee in the <em>Current Assignments</em> table below, then click the <strong>&times;</strong> button to revoke their assignment. Their recorded progress is kept as history and the employee can be assigned again later.</span></div>
   </div>
 </details>
 
@@ -209,7 +218,7 @@ local_trainingpathways_render_header('assign');
   </div>
   <div style="display:flex;align-items:center;gap:0.5rem">
     <small style="color:#6c757d">Filter:</small>
-    <select onchange="location.href='<?php echo (new moodle_url('/local/trainingpathways/assign.php'))->out(); ?>&filter_pathway='+this.value"
+    <select onchange="location.href=<?php echo s(json_encode((new moodle_url('/local/trainingpathways/assign.php'))->out(false))); ?> + '?filter_pathway=' + encodeURIComponent(this.value)"
             style="border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.5rem;font-size:0.85rem">
       <option value="0"><?php echo get_string('filter_all','local_trainingpathways'); ?></option>
       <?php foreach ($pathways as $pw): ?>
@@ -240,10 +249,13 @@ local_trainingpathways_render_header('assign');
     <?php foreach ($assignments as $a):
         $prog = local_trainingpathways_assignment_progress($a->id);
         $colour = local_trainingpathways_colour_class($a->pathwaycolour);
-        $revokeUrl = new moodle_url('/local/trainingpathways/assign.php', [
-            'revoke'  => $a->id,
-            'sesskey' => sesskey(),
-        ]);
+        $revokeUrl = new moodle_url(
+            '/local/trainingpathways/assign.php',
+            [
+                'revoke'  => $a->id,
+                'sesskey' => sesskey(),
+            ]
+        );
         $targetStr = $a->targetdate ? userdate($a->targetdate, get_string('strftimedate', 'core_langconfig')) : '—';
         $isOverdue = $a->targetdate && $a->targetdate < time() && $prog['percent'] < 100;
     ?>
@@ -278,7 +290,7 @@ local_trainingpathways_render_header('assign');
         <a href="<?php echo (new moodle_url('/local/trainingpathways/view.php',['userid'=>$a->userid,'assignmentid'=>$a->id]))->out(); ?>"
            class="tp-btn-sm" title="View progress">&#128202;</a>
         <a href="<?php echo $revokeUrl->out(); ?>" class="tp-btn-sm danger"
-           onclick="return confirm('<?php echo addslashes(get_string('revoke_confirm','local_trainingpathways')); ?>')"
+           onclick="return confirm(<?php echo s(json_encode(get_string('revoke_confirm','local_trainingpathways'))); ?>)"
            title="Revoke assignment">&#215;</a>
       </td>
     </tr>

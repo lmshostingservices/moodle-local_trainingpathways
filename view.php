@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Learner view of an assigned training pathway, with manager sign-off.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -30,7 +30,7 @@ $context = context_system::instance();
 require_capability('local/trainingpathways:view', $context);
 
 // Managers/admins can view any user's pathway.
-$viewUserId   = optional_param('userid',       $USER->id, PARAM_INT);
+$viewUserId   = (int)optional_param('userid', $USER->id, PARAM_INT);
 $assignmentid = optional_param('assignmentid', 0,         PARAM_INT);
 
 // Non-managers can only view their own pathway.
@@ -41,24 +41,33 @@ if ($viewUserId !== (int)$USER->id && !has_capability('local/trainingpathways:vi
 $viewUser = $DB->get_record('user', ['id' => $viewUserId], '*', MUST_EXIST);
 
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/trainingpathways/view.php',
-    $viewUserId !== (int)$USER->id ? ['userid' => $viewUserId] : []));
+$PAGE->set_url(
+    new moodle_url(
+        '/local/trainingpathways/view.php',
+        $viewUserId !== (int)$USER->id ? ['userid' => $viewUserId] : []
+    )
+);
 $PAGE->set_title(get_string('page_my_pathway', 'local_trainingpathways'));
 $PAGE->set_pagelayout('standard');
 $PAGE->requires->css('/local/trainingpathways/styles.css');
 
 // ── Handle AJAX-style task-toggle (non-JS fallback POST) ───────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (data_submitted()) {
     require_sesskey();
     $postAid  = required_param('assignmentid', PARAM_INT);
     $postTid  = required_param('taskid',       PARAM_INT);
     $newStatus= required_param('status',       PARAM_ALPHA);
     $asgn     = $DB->get_record('local_tp_assignments', ['id'=>$postAid,'userid'=>$viewUserId], '*', MUST_EXIST);
     \local_trainingpathways\progress_service::mark($postAid, $postTid, $newStatus);
-    redirect(new moodle_url('/local/trainingpathways/view.php',
-        $viewUserId !== (int)$USER->id ? ['userid'=>$viewUserId,'assignmentid'=>$postAid] : []),
-        get_string('task_updated','local_trainingpathways'), null,
-        \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url(
+            '/local/trainingpathways/view.php',
+            $viewUserId !== (int)$USER->id ? ['userid'=>$viewUserId,'assignmentid'=>$postAid] : []
+        ),
+        get_string('task_updated','local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── Load assignments for this user ─────────────────────────────────────────
@@ -78,7 +87,10 @@ if ($assignmentid) {
 }
 if (!$currentAssignment) {
     foreach ($allAssignments as $a) {
-        if ($a->status === 'active') { $currentAssignment = $a; break; }
+        if ($a->status === 'active') {
+            $currentAssignment = $a;
+            break;
+        }
     }
 }
 if (!$currentAssignment && !empty($allAssignments)) {
@@ -111,10 +123,15 @@ if ((int)$viewUserId !== (int)$USER->id) {
         <?php foreach ($allAssignments as $a):
             $isActive = ($currentAssignment && $a->id === $currentAssignment->id);
             $colour   = local_trainingpathways_colour_class($a->pathwaycolour);
-            $switchUrl= new moodle_url('/local/trainingpathways/view.php', array_filter([
-                'userid'       => ($viewUserId !== (int)$USER->id) ? $viewUserId : 0,
-                'assignmentid' => $a->id,
-            ]));
+            $switchUrl= new moodle_url(
+                '/local/trainingpathways/view.php',
+                array_filter(
+                    [
+                        'userid'       => ($viewUserId !== (int)$USER->id) ? $viewUserId : 0,
+                        'assignmentid' => $a->id,
+                    ]
+                )
+            );
         ?>
           <a href="<?php echo $switchUrl->out(); ?>"
              style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.75rem;
@@ -131,7 +148,7 @@ if ((int)$viewUserId !== (int)$USER->id) {
     if (!$currentAssignment): ?>
       <div class="alert alert-warning">No pathway found.</div>
     <?php else:
-        $stages      = local_trainingpathways_get_pathway_structure($currentAssignment->pathwayid);
+        $stages      = array_values(local_trainingpathways_get_pathway_structure($currentAssignment->pathwayid));
         $progressMap = local_trainingpathways_get_progress_map($currentAssignment->id);
         $prog        = local_trainingpathways_assignment_progress($currentAssignment->id);
         $colour      = local_trainingpathways_colour_class($currentAssignment->pathwaycolour);
@@ -229,7 +246,9 @@ if ((int)$viewUserId !== (int)$USER->id) {
             $taskCount  = count($taskArr);
             $doneCount  = 0;
             foreach ($taskArr as $t) {
-                if (isset($progressMap[$t->id]) && $progressMap[$t->id]->status === 'complete') $doneCount++;
+                if (isset($progressMap[$t->id]) && $progressMap[$t->id]->status === 'complete') {
+                    $doneCount++;
+                }
             }
 
             $iconHtml = match($stageStatus) {
@@ -263,6 +282,8 @@ if ((int)$viewUserId !== (int)$USER->id) {
           <?php if (!empty($taskArr)): ?>
           <ul class="tp-tasks" id="<?php echo $domId; ?>-tasks">
             <?php foreach ($taskArr as $task):
+                $sequenceReasons = $task->courseid && in_array($task->tasktype, ['course', 'quiz'], true)
+                    ? \local_trainingpathways\sequence_service::blockers($viewUserId, (int)$task->courseid) : [];
                 $pRec   = $progressMap[$task->id] ?? null;
                 $tStatus= $pRec ? $pRec->status : 'notstarted';
                 $isDone = ($tStatus === 'complete');
@@ -272,8 +293,10 @@ if ((int)$viewUserId !== (int)$USER->id) {
                     ? new moodle_url('/course/view.php', ['id' => $task->courseid]) : null;
                 $resUrl = ($task->resourceurl && in_array($task->tasktype, ['video','document']))
                     ? $task->resourceurl : null;
-                $actionUrl = new moodle_url('/local/trainingpathways/view.php',
-                    array_filter(['userid' => ($viewUserId !== (int)$USER->id) ? $viewUserId : 0]));
+                $actionUrl = new moodle_url(
+                    '/local/trainingpathways/view.php',
+                    array_filter(['userid' => ($viewUserId !== (int)$USER->id) ? $viewUserId : 0])
+                );
             ?>
             <li class="tp-task-row">
               <span class="tp-task-icon"><?php echo $icon; ?></span>
@@ -293,7 +316,10 @@ if ((int)$viewUserId !== (int)$USER->id) {
               <?php endif; ?>
 
               <div class="tp-task-actions">
-                <?php if ($viewUrl): ?>
+                <?php if ($sequenceReasons): ?>
+                  <span class="tp-btn-sm"><?php echo get_string('sequencelockedlabel', 'local_trainingpathways'); ?></span>
+                  <p class="small text-muted"><?php echo s(implode('; ', $sequenceReasons)); ?></p>
+                <?php elseif ($viewUrl): ?>
                   <a href="<?php echo $viewUrl->out(); ?>" class="tp-btn-sm primary" target="_blank">
                     <?php echo get_string('task_open_course','local_trainingpathways'); ?>
                   </a>

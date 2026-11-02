@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Team dashboard showing pathway progress for assigned employees.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -55,7 +55,7 @@ if ($filterStatus === 'completed') {
 $assignments = $DB->get_records_sql(
     "SELECT a.*, p.name AS pathwayname, p.colour AS pathwaycolour,
             " . $DB->sql_concat('u.firstname', "' '", 'u.lastname') . " AS fullname,
-            u.email, u.picture, u.imagealt
+            u.email, " . \core_user\fields::for_userpic()->get_sql('u', false, 'u_', '', false)->selects . "
        FROM {local_tp_assignments} a
        JOIN {local_tp_pathways} p ON p.id = a.pathwayid
        JOIN {user} u              ON u.id = a.userid
@@ -70,12 +70,14 @@ $totalComplete = (int)$DB->count_records('local_tp_assignments', ['status' => 'c
 $overdueCount = (int)$DB->count_records_sql(
     "SELECT COUNT(id) FROM {local_tp_assignments}
       WHERE status = 'active' AND targetdate IS NOT NULL AND targetdate < :now",
-    ['now' => time()]);
+    ['now' => time()]
+);
 $inProgress = (int)$DB->count_records_sql(
     "SELECT COUNT(DISTINCT a.id)
        FROM {local_tp_assignments} a
        JOIN {local_tp_progress} p ON p.assignmentid = a.id AND p.status = 'complete'
-      WHERE a.status = 'active'");
+      WHERE a.status = 'active'"
+);
 
 $pathways = $DB->get_records('local_tp_pathways', ['status' => 'active'], 'name ASC');
 
@@ -136,7 +138,7 @@ local_trainingpathways_render_header('dashboard');
 
 <!-- Filters -->
 <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem">
-  <select onchange="location.href=tpFilterUrl({pathway:this.value})"
+  <select onchange="location.href=tpFilterUrl({filter_pathway:this.value})"
           style="border:1px solid #ced4da;border-radius:4px;padding:0.3rem 0.6rem;font-size:0.88rem">
     <option value="0" <?php echo !$filterPathway?'selected':''; ?>><?php echo get_string('filter_all','local_trainingpathways'); ?></option>
     <?php foreach ($pathways as $pw): ?>
@@ -198,16 +200,23 @@ local_trainingpathways_render_header('dashboard');
         foreach ($stages as $s) {
             $taskArr = array_values((array)$s->tasks);
             $ss = local_trainingpathways_stage_status($taskArr, $pMap);
-            if ($ss === 'inprogress') { $curStage = $s->name; break; }
-            if ($ss === 'notstarted' && $curStage === '') { $curStage = $s->name; }
+            if ($ss === 'inprogress') {
+                $curStage = $s->name;
+                break;
+            }
+            if ($ss === 'notstarted' && $curStage === '') {
+                $curStage = $s->name;
+            }
         }
-        if ($prog['percent'] >= 100) $curStage = 'Complete &#10003;';
+        if ($prog['percent'] >= 100) {
+            $curStage = get_string('stage_complete', 'local_trainingpathways') . ' ✓';
+        }
     ?>
     <tr>
       <td>
         <div style="display:flex;align-items:center;gap:0.5rem">
           <?php
-          $userpicture = new user_picture($DB->get_record('user',['id'=>$a->userid],'id,picture,firstname,lastname,imagealt'));
+          $userpicture = new user_picture(user_picture::unalias($a, null, 'u_id', 'u_'));
           $userpicture->size = 32;
           echo $OUTPUT->render($userpicture);
           ?>

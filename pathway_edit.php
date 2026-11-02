@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Create or edit a training pathway with its stages and tasks.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -23,21 +23,22 @@
  */
 
 require_once(__DIR__ . '/../../config.php');
-// Build safe POST data from Moodle param functions.
-$post_stage_names  = optional_param_array('stage_name', [], PARAM_TEXT);
-$post_stage_descs  = optional_param_array('stage_desc', [], PARAM_TEXT);
-$post_task_names   = optional_param_array('task_name', [], PARAM_TEXT);
-$post_task_descs   = optional_param_array('task_desc', [], PARAM_CLEANHTML);
-$post_task_types   = optional_param_array('task_type', [], PARAM_ALPHA);
-$post_task_courses = optional_param_array('task_course', [], PARAM_INT);
-$post_task_urls    = optional_param_array('task_url', [], PARAM_URL);
-$post_task_reqs    = optional_param_array('task_required', [], PARAM_BOOL);
-
 require_once(__DIR__ . '/lib.php');
 
 require_login();
 $context = context_system::instance();
 require_capability('local/trainingpathways:manage', $context);
+
+// Task fields are posted as name[stageindex_taskindex] so optional_param_array() can clean them,
+// then grouped per stage.
+$post_stage_names  = optional_param_array('stage_name', [], PARAM_TEXT);
+$post_stage_descs  = optional_param_array('stage_desc', [], PARAM_TEXT);
+$post_task_names   = local_trainingpathways_group_tasks(optional_param_array('task_name', [], PARAM_TEXT));
+$post_task_descs   = local_trainingpathways_group_tasks(optional_param_array('task_desc', [], PARAM_TEXT));
+$post_task_types   = local_trainingpathways_group_tasks(optional_param_array('task_type', [], PARAM_ALPHA));
+$post_task_courses = local_trainingpathways_group_tasks(optional_param_array('task_course', [], PARAM_INT));
+$post_task_urls    = local_trainingpathways_group_tasks(optional_param_array('task_url', [], PARAM_URL));
+$post_task_reqs    = local_trainingpathways_group_tasks(optional_param_array('task_required', [], PARAM_BOOL));
 
 $pathwayid = optional_param('id', 0, PARAM_INT);
 if ($pathwayid && $DB->record_exists('local_tp_assignments', ['pathwayid' => $pathwayid])) {
@@ -78,56 +79,90 @@ $taskTypes = [
 ];
 
 // ── Handle form submission ─────────────────────────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (data_submitted()) {
     require_sesskey();
 
     $name        = required_param('pathway_name', PARAM_TEXT);
     $description = optional_param('pathway_description', '', PARAM_TEXT);
     $colour      = optional_param('pathway_colour', 'blue', PARAM_ALPHA);
+    $sequential  = optional_param('pathway_sequential', 0, PARAM_INT);
+    if (!in_array($sequential, [0, 1, 2], true)) {
+        throw new invalid_parameter_exception('Invalid course progression mode');
+    }
     $now         = time();
+    $releaseDates = optional_param_array('stage_releaseat', [], PARAM_TEXT);
+    $releaseDays = optional_param_array('stage_delaydays', [], PARAM_INT);
+    $releaseAnchors = optional_param_array('stage_delayfrom', [], PARAM_ALPHA);
+    $releaseRules = [];
+    foreach ($post_stage_names as $index => $stageName) {
+        $releaseRules[$index] = \local_trainingpathways\stage_release::validate(
+            $releaseDates[$index] ?? '',
+            $releaseDays[$index] ?? 0,
+            $releaseAnchors[$index] ?? 'allocation'
+        );
+    }
+    $transaction = $DB->start_delegated_transaction();
 
     if ($pathwayid) {
-        $DB->update_record('local_tp_pathways', (object)[
-            'id'           => $pathwayid,
-            'name'         => $name,
-            'description'  => $description,
-            'colour'       => $colour,
-            'timemodified' => $now,
-        ]);
+        $DB->update_record(
+            'local_tp_pathways',
+            (object)[
+                'id'           => $pathwayid,
+                'name'         => $name,
+                'description'  => $description,
+                'sequential'   => $sequential,
+                'colour'       => $colour,
+                'timemodified' => $now,
+            ]
+        );
     } else {
-        $pathwayid = $DB->insert_record('local_tp_pathways', (object)[
-            'name'         => $name,
-            'description'  => $description,
-            'colour'       => $colour,
-            'status'       => 'active',
-            'sortorder'    => 0,
-            'timecreated'  => $now,
-            'timemodified' => $now,
-            'createdby'    => $USER->id,
-        ]);
+        $pathwayid = $DB->insert_record(
+            'local_tp_pathways',
+            (object)[
+                'name'         => $name,
+                'description'  => $description,
+                'colour'       => $colour,
+                'status'       => 'active',
+                'sequential'   => $sequential,
+                'sortorder'    => 0,
+                'timecreated'  => $now,
+                'timemodified' => $now,
+                'createdby'    => $USER->id,
+            ]
+        );
     }
 
     // Stages: delete all existing and re-insert from POST (simplest reliable approach)
-    $existingStages = $DB->get_records('local_tp_stages', ['pathwayid' => $pathwayid]);
+    $existingStages = $DB->get_records('local_tp_stages', ['pathwayid' => $pathwayid], '', 'id');
     foreach ($existingStages as $es) {
         $DB->delete_records('local_tp_tasks', ['stageid' => $es->id]);
     }
     $DB->delete_records('local_tp_stages', ['pathwayid' => $pathwayid]);
 
-    $stageNames = optional_param_array('stage_name', [], PARAM_TEXT);
-    $stageDescs = optional_param_array('stage_desc', [], PARAM_TEXT);
+    $stageNames = $post_stage_names;
+    $stageDescs = $post_stage_descs;
+    $sortorder = 0;
 
     foreach ($stageNames as $sIdx => $sName) {
         $sName = clean_param($sName, PARAM_TEXT);
-        if ($sName === '') continue;
+        if ($sName === '') {
+            continue;
+        }
 
-        $stageId = $DB->insert_record('local_tp_stages', (object)[
-            'pathwayid'   => $pathwayid,
-            'name'        => $sName,
-            'description' => clean_param($stageDescs[$sIdx] ?? '', PARAM_TEXT),
-            'sortorder'   => (int)$sIdx,
-            'timecreated' => $now,
-        ]);
+        $stageId = $DB->insert_record(
+            'local_tp_stages',
+            (object)[
+                'pathwayid'   => $pathwayid,
+                'name'        => $sName,
+                'description' => clean_param($stageDescs[$sIdx] ?? '', PARAM_TEXT),
+                'releaseat'   => $releaseRules[$sIdx]['releaseat'],
+                'delaydays'   => $releaseRules[$sIdx]['delaydays'],
+                'delayfrom'   => $releaseRules[$sIdx]['delayfrom'],
+                'sortorder'   => $sortorder++,
+                'timecreated' => $now,
+            ]
+        );
+        $tasksort = 0;
 
         $taskNames  = $post_task_names[$sIdx] ?? [];
         $taskDescs  = $post_task_descs[$sIdx] ?? [];
@@ -138,26 +173,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         foreach ($taskNames as $tIdx => $tName) {
             $tName = clean_param($tName, PARAM_TEXT);
-            if ($tName === '') continue;
+            if ($tName === '') {
+                continue;
+            }
             $tType = clean_param($taskTypes2[$tIdx] ?? 'task', PARAM_ALPHA);
+            if (!array_key_exists($tType, $taskTypes)) {
+                $tType = 'task';
+            }
             $tCourseId = (int)($taskCourse[$tIdx] ?? 0);
             $tUrl      = clean_param($taskUrl[$tIdx] ?? '', PARAM_URL);
-            $tRequired = isset($taskReq[$tIdx]) ? 1 : 0;
+            $tRequired = !empty($taskReq[$tIdx]) ? 1 : 0;
+            if ($tCourseId > 0 && !$DB->record_exists('course', ['id' => $tCourseId])) {
+                $tCourseId = 0;
+            }
 
-            $DB->insert_record('local_tp_tasks', (object)[
-                'stageid'     => $stageId,
-                'name'        => $tName,
-                'description' => clean_param($taskDescs[$tIdx] ?? '', PARAM_TEXT),
-                'tasktype'    => $tType,
-                'courseid'    => $tCourseId > 0 ? $tCourseId : null,
-                'resourceurl' => $tUrl ?: null,
-                'required'    => $tRequired,
-                'sortorder'   => (int)$tIdx,
-                'timecreated' => $now,
-            ]);
+            $DB->insert_record(
+                'local_tp_tasks',
+                (object)[
+                    'stageid'     => $stageId,
+                    'name'        => $tName,
+                    'description' => clean_param($taskDescs[$tIdx] ?? '', PARAM_TEXT),
+                    'tasktype'    => $tType,
+                    'courseid'    => $tCourseId > 0 ? $tCourseId : null,
+                    'resourceurl' => $tUrl ?: null,
+                    'required'    => $tRequired,
+                    'sortorder'   => $tasksort++,
+                    'timecreated' => $now,
+                ]
+            );
         }
     }
 
+    $transaction->allow_commit();
     redirect(
         new moodle_url('/local/trainingpathways/manage.php'),
         get_string('pathway_saved', 'local_trainingpathways'),
@@ -272,6 +319,21 @@ local_trainingpathways_render_header('manage');
               placeholder="Brief description (optional)"><?php echo s($pathway->description); ?></textarea>
   </div>
 
+  <div class="form-group">
+    <label for="pathway_sequential"><?php echo get_string('sequentialcompletion', 'local_trainingpathways'); ?></label>
+    <?php echo html_writer::select(
+        [
+            0 => get_string('sequenceoff', 'local_trainingpathways'),
+            1 => get_string('sequencecompleted', 'local_trainingpathways'),
+            2 => get_string('sequencesubmitted', 'local_trainingpathways'),
+        ],
+        'pathway_sequential',
+        $pathway->sequential ?? 0,
+        false,
+        ['id' => 'pathway_sequential', 'class' => 'form-control']
+    ); ?>
+    <p class="text-muted"><?php echo get_string('sequentialcompletion_help', 'local_trainingpathways'); ?></p>
+  </div>
   <div class="form-group mb-0">
     <label style="font-weight:600;font-size:0.88rem;display:block;margin-bottom:0.4rem">
       <?php echo get_string('pathway_colour','local_trainingpathways'); ?>
@@ -309,7 +371,7 @@ local_trainingpathways_render_header('manage');
         No stages yet. Click <strong>Add Stage</strong> to begin building your pathway.
       </div>
     <?php else:
-        foreach ($stages as $si => $stage): ?>
+        foreach (array_values($stages) as $si => $stage): ?>
       <div class="tp-editor-stage" id="tp-stage-block-<?php echo $si; ?>">
         <div class="tp-editor-stage-hdr" onclick="tpToggleStage(<?php echo $si; ?>)">
           <span style="font-size:0.85rem;color:#adb5bd">&#9776;</span>
@@ -332,7 +394,8 @@ local_trainingpathways_render_header('manage');
           </div>
 
           <div id="tp-task-list-<?php echo $si; ?>" style="margin-bottom:0.5rem">
-            <?php foreach ($stage->tasks as $ti => $task): ?>
+            <?php echo \local_trainingpathways\stage_release::fields((string)$si, $stage); ?>
+            <?php foreach (array_values($stage->tasks) as $ti => $task): ?>
               <?php echo tpTaskRowHtml($si, $ti, $task, $taskTypes, $allCourses); ?>
             <?php endforeach; ?>
           </div>
@@ -342,7 +405,8 @@ local_trainingpathways_render_header('manage');
                   style="font-size:0.8rem">&#43; <?php echo get_string('add_task','local_trainingpathways'); ?></button>
         </div>
       </div>
-    <?php endforeach; endif; ?>
+    <?php endforeach; ?>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -365,7 +429,7 @@ function tpTaskRowHtml(int $si, int $ti, $task, array $taskTypes, array $allCour
     // ── Top row: handle + name + delete ──
     $o .= '<div class="tp-editor-task-top-row">';
     $o .= '<span class="handle">&#9776;</span>';
-    $o .= '<input type="text" name="task_name[' . $si . '][' . $ti . ']" '
+    $o .= '<input type="text" name="task_name[' . $si . '_' . $ti . ']" '
         . 'value="' . s($task->name ?? '') . '" placeholder="Task name" required '
         . 'style="flex:1;min-width:0;border:1px solid #ced4da;border-radius:4px;padding:0.3rem 0.5rem;font-size:0.88rem">';
     $o .= '<button type="button" class="tp-btn-sm danger" style="padding:0.15rem 0.5rem;font-size:0.75rem;flex-shrink:0" '
@@ -376,18 +440,18 @@ function tpTaskRowHtml(int $si, int $ti, $task, array $taskTypes, array $allCour
     $o .= '<div class="tp-editor-task-bottom-row">';
 
     // Task type select
-    $o .= '<select name="task_type[' . $si . '][' . $ti . ']" '
+    $o .= '<select name="task_type[' . $si . '_' . $ti . ']" '
         . 'onchange="tpTaskTypeChanged(this,' . $si . ',' . $ti . ')" '
         . 'style="border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.4rem;font-size:0.82rem">';
     foreach ($taskTypes as $tv => $tl) {
         $sel = (($task->tasktype ?? 'task') === $tv) ? ' selected' : '';
-        $o .= '<option value="' . $tv . '"' . $sel . '>' . $tl . '</option>';
+        $o .= '<option value="' . s($tv) . '"' . $sel . '>' . s($tl) . '</option>';
     }
     $o .= '</select>';
 
     // Course dropdown (shown for course/quiz types)
     $showCourse = in_array($task->tasktype ?? '', ['course','quiz']);
-    $o .= '<select name="task_course[' . $si . '][' . $ti . ']" '
+    $o .= '<select name="task_course[' . $si . '_' . $ti . ']" '
         . 'id="tp-tcourse-' . $si . '-' . $ti . '" '
         . 'style="flex:1;min-width:0;border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.4rem;font-size:0.82rem;'
         . ($showCourse ? '' : 'display:none') . '">';
@@ -400,7 +464,7 @@ function tpTaskRowHtml(int $si, int $ti, $task, array $taskTypes, array $allCour
 
     // URL field (shown for video/document types)
     $showUrl = in_array($task->tasktype ?? '', ['video','document']);
-    $o .= '<input type="url" name="task_url[' . $si . '][' . $ti . ']" '
+    $o .= '<input type="url" name="task_url[' . $si . '_' . $ti . ']" '
         . 'id="tp-turl-' . $si . '-' . $ti . '" '
         . 'value="' . s($task->resourceurl ?? '') . '" '
         . 'placeholder="https://..." '
@@ -410,7 +474,7 @@ function tpTaskRowHtml(int $si, int $ti, $task, array $taskTypes, array $allCour
     // Required checkbox
     $checked = ($task->required ?? 1) ? ' checked' : '';
     $o .= '<label style="font-size:0.78rem;white-space:nowrap;display:flex;align-items:center;gap:0.25rem;margin:0">'
-        . '<input type="checkbox" name="task_required[' . $si . '][' . $ti . ']" value="1"' . $checked . '> Required</label>';
+        . '<input type="checkbox" name="task_required[' . $si . '_' . $ti . ']" value="1"' . $checked . '> Required</label>';
 
     $o .= '</div>';
     $o .= '</div>';
@@ -423,7 +487,7 @@ function tpTaskRowHtml(int $si, int $ti, $task, array $taskTypes, array $allCour
 var _tpStageCount = <?php echo max(count($stages), 0); ?>;
 var _tpTaskCounts = <?php
     $tc = [];
-    foreach ($stages as $si => $stage) { $tc[$si] = count($stage->tasks); }
+    foreach (array_values($stages) as $si => $stage) { $tc[$si] = count($stage->tasks); }
     echo json_encode($tc);
 ?>;
 
@@ -450,7 +514,7 @@ function tpToggleStage(si) {
 }
 
 function tpRemoveStage(si) {
-    if (!confirm('<?php echo addslashes(get_string('confirm_delete_stage','local_trainingpathways')); ?>')) return;
+    if (!confirm(<?php echo json_encode(get_string('confirm_delete_stage','local_trainingpathways')); ?>)) return;
     var el = document.getElementById('tp-stage-block-' + si);
     if (el) el.remove();
     var msg = document.getElementById('tp-no-stages-msg');
@@ -478,6 +542,7 @@ function tpAddStage() {
         + '<div class="tp-editor-stage-body" id="tp-stage-body-' + si + '">'
         + '<div class="mb-2"><input type="text" name="stage_desc[' + si + ']" placeholder="Stage description (optional)"'
         + ' class="form-control form-control-sm"></div>'
+        + <?php echo json_encode(\local_trainingpathways\stage_release::fields('__stage__')); ?>.replaceAll('__stage__', si)
         + '<div id="tp-task-list-' + si + '" style="margin-bottom:0.5rem"></div>'
         + '<button type="button" class="tp-btn-sm" onclick="tpAddTask(' + si + ')" style="font-size:0.8rem">'
         + '&#43; Add Task</button>'
@@ -495,31 +560,31 @@ function tpBuildTaskRow(si, ti) {
     var html = '<div class="tp-editor-task-row" id="tp-task-' + si + '-' + ti + '">'
         + '<div class="tp-editor-task-top-row">'
         + '<span class="handle">&#9776;</span>'
-        + '<input type="text" name="task_name[' + si + '][' + ti + ']" placeholder="Task name" required'
+        + '<input type="text" name="task_name[' + si + '_' + ti + ']" placeholder="Task name" required'
         + ' style="flex:1;min-width:0;border:1px solid #ced4da;border-radius:4px;padding:0.3rem 0.5rem;font-size:0.88rem">'
         + '<button type="button" class="tp-btn-sm danger" style="padding:0.15rem 0.5rem;font-size:0.75rem;flex-shrink:0"'
         + ' onclick="tpRemoveTask(' + si + ',' + ti + ')">&#215;</button>'
         + '</div>'
         // ── Bottom row: type + course/url + required ──
         + '<div class="tp-editor-task-bottom-row">'
-        + '<select name="task_type[' + si + '][' + ti + ']" onchange="tpTaskTypeChanged(this,' + si + ',' + ti + ')"'
+        + '<select name="task_type[' + si + '_' + ti + ']" onchange="tpTaskTypeChanged(this,' + si + ',' + ti + ')"'
         + ' style="border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.4rem;font-size:0.82rem">';
     for (var tv in _tpTaskTypes) {
         html += '<option value="' + tv + '">' + _tpTaskTypes[tv] + '</option>';
     }
     html += '</select>'
-        + '<select name="task_course[' + si + '][' + ti + ']" id="tp-tcourse-' + si + '-' + ti + '"'
+        + '<select name="task_course[' + si + '_' + ti + ']" id="tp-tcourse-' + si + '-' + ti + '"'
         + ' style="display:none;flex:1;min-width:0;border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.4rem;font-size:0.82rem">'
         + '<option value="0">— Select course —</option>';
     for (var cid in _tpAllCourses) {
         html += '<option value="' + cid + '">' + _tpAllCourses[cid] + '</option>';
     }
     html += '</select>'
-        + '<input type="url" name="task_url[' + si + '][' + ti + ']" id="tp-turl-' + si + '-' + ti + '"'
+        + '<input type="url" name="task_url[' + si + '_' + ti + ']" id="tp-turl-' + si + '-' + ti + '"'
         + ' placeholder="https://..."'
         + ' style="display:none;flex:1;min-width:0;border:1px solid #ced4da;border-radius:4px;padding:0.25rem 0.5rem;font-size:0.82rem">'
         + '<label style="font-size:0.78rem;white-space:nowrap;display:flex;align-items:center;gap:0.25rem;margin:0">'
-        + '<input type="checkbox" name="task_required[' + si + '][' + ti + ']" value="1" checked> Required</label>'
+        + '<input type="checkbox" name="task_required[' + si + '_' + ti + ']" value="1" checked> Required</label>'
         + '</div>'
         + '</div>';
     return html;
@@ -538,7 +603,7 @@ function tpAddTask(si) {
 }
 
 function tpRemoveTask(si, ti) {
-    if (!confirm('<?php echo addslashes(get_string('confirm_delete_task','local_trainingpathways')); ?>')) return;
+    if (!confirm(<?php echo json_encode(get_string('confirm_delete_task','local_trainingpathways')); ?>)) return;
     var el = document.getElementById('tp-task-' + si + '-' + ti);
     if (el) el.remove();
 }

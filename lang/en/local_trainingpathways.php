@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * English language strings.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -161,7 +161,53 @@ $string['page_report']           = 'Training Pathway Report';
 
 // Settings
 $string['settings_heading']      = 'Training Pathways Settings';
+$string['sequentialcompletion'] = 'Course progression';
+$string['sequenceoff'] = 'No additional course restriction';
+$string['sequencecompleted'] = 'Previous required courses must be completed';
+$string['sequencesubmitted'] = 'Previous required course activities submitted — marking not required';
+$string['sequentialcompletion_help'] = 'Students progress individually in stage and task order. Submission mode reads the activities selected in Moodle course completion and their ALL/ANY setting. Assignments must be submitted for grading and quizzes must have a finished, non-preview attempt. Other activities require recorded activity completion. Missing requirements block access. This does not award grades or mark courses complete. Existing completions remain recognised.';
+$string['coursesequencelocked'] = 'This course is locked: {$a}';
+$string['sequencefinishcourse'] = 'Complete the prerequisite course: {$a}';
+$string['sequencecompletionnotconfigured'] = 'Ask your training team to configure the course-completion activity requirements.';
+$string['sequencemissingactivity'] = 'A required completion activity is missing or being deleted; contact your training team.';
+$string['sequencesubmitassignment'] = 'Submit assignment "{$a}" for grading. A draft does not count; marking is not required.';
+$string['sequencesubmitquiz'] = 'Finish and submit quiz "{$a}". An open or overdue attempt does not count; essay marking is not required.';
+$string['sequencecompleteactivity'] = 'Complete the required activity "{$a}".';
+$string['sequencemissinganchor'] = 'The start event for this stage has not been recorded yet.';
+$string['sequenceavailablefrom'] = 'Available from {$a}';
+$string['sequencestagedates'] = 'Stage course release dates';
+$string['sequencereleaseat'] = 'Not before this date (optional, midnight in your timezone)';
+$string['sequencedelaydays'] = 'Delay in elapsed 24-hour days (0 disables the delay)';
+$string['sequencedelayfrom'] = 'Count the delay from';
+$string['sequenceanchorallocation'] = 'The learner’s pathway allocation';
+$string['sequenceanchorcoursestart'] = 'The target course start date';
+$string['sequenceanchorenrolment'] = 'The learner’s first active enrolment in the target course';
+$string['sequenceanchorprevious'] = 'Completion of the preceding required course';
+$string['sequencedateshelp'] = 'All enabled dates and the pathway prerequisite rule must be satisfied. Missing start events keep access locked. Dates never award grades or course completion. Moodle enrolment and other access restrictions still apply.';
+$string['sequencelockedlabel'] = 'Locked';
+$string['sequenceavailablelabel'] = 'Available';
 $string['notify_overdue']        = 'Send overdue notifications';
 $string['notify_overdue_desc']   = 'Send automated email notifications when employees have overdue pathway tasks.';
 
-$string['privacy:metadata'] = 'The local_trainingpathways plugin does not store any personal data.';
+$string['privacy:metadata'] = 'The Training Pathways plugin stores pathway allocations, task progress and sign-off records for users.';
+$string['privacy:metadata:local_tp_assignments'] = 'Pathway allocations for each user.';
+$string['privacy:metadata:local_tp_assignments:pathwayid'] = 'The pathway the user was allocated to.';
+$string['privacy:metadata:local_tp_assignments:userid'] = 'The user allocated to the pathway.';
+$string['privacy:metadata:local_tp_assignments:assignedby'] = 'The user who made the allocation.';
+$string['privacy:metadata:local_tp_assignments:timeassigned'] = 'When the pathway was allocated.';
+$string['privacy:metadata:local_tp_assignments:targetdate'] = 'The target completion date.';
+$string['privacy:metadata:local_tp_assignments:status'] = 'The status of the allocation.';
+$string['privacy:metadata:local_tp_progress'] = 'Progress on each pathway task.';
+$string['privacy:metadata:local_tp_progress:assignmentid'] = 'The allocation the progress belongs to.';
+$string['privacy:metadata:local_tp_progress:taskid'] = 'The task.';
+$string['privacy:metadata:local_tp_progress:userid'] = 'The learner.';
+$string['privacy:metadata:local_tp_progress:status'] = 'The task status.';
+$string['privacy:metadata:local_tp_progress:signedoffby'] = 'The manager who signed the task off.';
+$string['privacy:metadata:local_tp_progress:notes'] = 'Notes recorded against the task.';
+$string['privacy:metadata:local_tp_pathways'] = 'Pathway definitions.';
+$string['privacy:metadata:local_tp_pathways:createdby'] = 'The user who created the pathway.';
+$string['privacy:metadata:timemodified'] = 'When the record was last changed.';
+$string['privacy:managed'] = 'Pathways managed';
+$string['accessdenied'] = 'You do not have permission to change this task.';
+$string['invalidparam'] = 'Invalid request: {$a}';
+$string['error:locktimeout'] = 'The pathway is being updated by another request. Please try again in a moment.';

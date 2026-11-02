@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * List, archive, restore and delete training pathways.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
@@ -48,26 +48,38 @@ if ($action === 'delete' && $pathwayid) {
     $DB->delete_records('local_tp_progress',    ['assignmentid' => $DB->get_field('local_tp_assignments', 'id', ['pathwayid'=>$pathwayid])]);
     $DB->delete_records('local_tp_assignments', ['pathwayid' => $pathwayid]);
     // Delete tasks for all stages
-    $stages = $DB->get_records('local_tp_stages', ['pathwayid' => $pathwayid]);
+    $stages = $DB->get_records('local_tp_stages', ['pathwayid' => $pathwayid], '', 'id');
     foreach ($stages as $s) {
         $DB->delete_records('local_tp_tasks', ['stageid' => $s->id]);
     }
     $DB->delete_records('local_tp_stages',   ['pathwayid' => $pathwayid]);
     $DB->delete_records('local_tp_pathways', ['id'        => $pathwayid]);
-    redirect(new moodle_url('/local/trainingpathways/manage.php'),
-        get_string('pathway_deleted', 'local_trainingpathways'), null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/trainingpathways/manage.php'),
+        get_string('pathway_deleted', 'local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 if ($action === 'archive' && $pathwayid) {
     require_sesskey();
     $DB->set_field('local_tp_pathways', 'status', 'archived', ['id' => $pathwayid]);
-    redirect(new moodle_url('/local/trainingpathways/manage.php'),
-        get_string('pathway_archived', 'local_trainingpathways'), null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/trainingpathways/manage.php'),
+        get_string('pathway_archived', 'local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 if ($action === 'unarchive' && $pathwayid) {
     require_sesskey();
     $DB->set_field('local_tp_pathways', 'status', 'active', ['id' => $pathwayid]);
-    redirect(new moodle_url('/local/trainingpathways/manage.php', ['archived'=>1]),
-        get_string('pathway_unarchived', 'local_trainingpathways'), null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect(
+        new moodle_url('/local/trainingpathways/manage.php', ['archived'=>1]),
+        get_string('pathway_unarchived', 'local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── Load pathways ──────────────────────────────────────────────────────────
@@ -79,7 +91,8 @@ foreach ($pathways as &$pw) {
     $taskCount  = (int)$DB->count_records_sql(
         "SELECT COUNT(t.id) FROM {local_tp_tasks} t
            JOIN {local_tp_stages} s ON s.id = t.stageid WHERE s.pathwayid = :pid",
-        ['pid' => $pw->id]);
+        ['pid' => $pw->id]
+    );
     $assignCount = $DB->count_records('local_tp_assignments', ['pathwayid' => $pw->id, 'status' => 'active']);
     $pw->stagecount  = $stageCount;
     $pw->taskcount   = $taskCount;
@@ -144,16 +157,22 @@ local_trainingpathways_render_header('manage');
           $colour    = local_trainingpathways_colour_class($pw->colour);
           $editUrl   = new moodle_url('/local/trainingpathways/pathway_edit.php', ['id' => $pw->id]);
           $assignUrl = new moodle_url('/local/trainingpathways/assign.php', ['pathwayid' => $pw->id]);
-          $archiveUrl = new moodle_url('/local/trainingpathways/manage.php', [
-              'action'    => $showarchive ? 'unarchive' : 'archive',
-              'pathwayid' => $pw->id,
-              'sesskey'   => sesskey(),
-          ]);
-          $deleteUrl = new moodle_url('/local/trainingpathways/manage.php', [
-              'action'    => 'delete',
-              'pathwayid' => $pw->id,
-              'sesskey'   => sesskey(),
-          ]);
+          $archiveUrl = new moodle_url(
+              '/local/trainingpathways/manage.php',
+              [
+                  'action'    => $showarchive ? 'unarchive' : 'archive',
+                  'pathwayid' => $pw->id,
+                  'sesskey'   => sesskey(),
+              ]
+          );
+          $deleteUrl = new moodle_url(
+              '/local/trainingpathways/manage.php',
+              [
+                  'action'    => 'delete',
+                  'pathwayid' => $pw->id,
+                  'sesskey'   => sesskey(),
+              ]
+          );
       ?>
       <div class="tp-pathway-card">
         <div class="tp-pathway-card-stripe" style="background:<?php echo $colour; ?>"></div>
@@ -183,7 +202,7 @@ local_trainingpathways_render_header('manage');
             <a href="<?php echo $archiveUrl->out(); ?>" class="tp-btn-sm primary">&#8635; Restore</a>
           <?php endif; ?>
           <a href="<?php echo $deleteUrl->out(); ?>" class="tp-btn-sm danger"
-             onclick="return confirm('<?php echo get_string('confirm_delete_pathway','local_trainingpathways'); ?>')">
+             onclick="return confirm(<?php echo s(json_encode(get_string('confirm_delete_pathway','local_trainingpathways'))); ?>)">
             &#128465; Delete</a>
         </div>
       </div>

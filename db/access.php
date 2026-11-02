@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Capability definitions.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs

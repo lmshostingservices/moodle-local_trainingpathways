@@ -34,8 +34,12 @@ class observer {
         if (!$userid || !$courseid) {
             return;
         }
-        $assignments = $DB->get_records('local_tp_assignments',
-            ['userid' => $userid, 'status' => 'active'], '', 'id');
+        $assignments = $DB->get_records(
+            'local_tp_assignments',
+            ['userid' => $userid, 'status' => 'active'],
+            '',
+            'id'
+        );
         foreach ($assignments as $assignment) {
             progress_service::course_completed((int)$assignment->id, $courseid, $userid);
         }

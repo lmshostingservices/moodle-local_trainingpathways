@@ -33,7 +33,7 @@ require_login();
 require_sesskey();
 
 $context = context_system::instance();
-$action  = required_param('action', PARAM_ALPHA);
+$action  = required_param('action', PARAM_ALPHANUMEXT);
 
 header('Content-Type: application/json');
 

@@ -1,5 +1,46 @@
 # Changelog
 
+## [1.0.14] - 2026-11-02
+
+Release pipeline fixes (no behaviour change).
+
+- Blocker: no direct superglobal access. Task fields are now posted as name[stage_task] and read with optional_param_array(); POST detection uses data_submitted() instead of $_SERVER.
+- Closure declaration spacing (`function (`) in the privacy provider.
+- One statement per line: single-line `if` blocks expanded with braces.
+- Multi-line function calls reformatted so the opening parenthesis ends the line, one argument per line.
+- File docblocks have real, capitalised descriptions.
+
+## [1.0.13] - 2026-11-02
+
+Tested on Moodle 4.5, 5.0, 5.1, 5.2 and 5.3 (PostgreSQL 16/17, PHP 8.3).
+
+### Fixed
+- Saving any pathway with tasks threw "clean() can not process arrays". Task fields are posted as name[stage][task] and are now read and cleaned per level.
+- On fresh installs the stages table was created with releaseat as its first column, so every stage was keyed by 0 ("Did you remember to make the first column something unique"): the editor, dashboard and learner view all broke as soon as a pathway had two stages. The install order is fixed and queries name their columns, so sites already installed with the old order also work.
+- Editor rows were indexed by database id while the JavaScript counted from zero, so "Add stage" could overwrite an existing stage; sort order was saved as database ids.
+- Managers viewing their own pathway were treated as viewing someone else (banner, missing help, a sign-off button that then failed).
+- Learner view stage numbers and the last-stage connector used database ids.
+- Courses completed before a pathway was allocated could never tick off; allocation now back-fills existing completions.
+- Dashboard pathway filter did nothing; the assign page filter built a broken URL.
+- ajax.php could never match an action (PARAM_ALPHA stripped the underscore); failed changes now roll back their transaction.
+- Missing language strings (accessdenied, invalidparam, lock timeout) showed as [[...]].
+- Deleted predecessor courses locked learners out of the next course.
+- The privacy provider claimed no personal data was stored; allocations, progress, sign-offs and authorship are now declared, exported and deleted.
+- Dashboard user pictures caused a debugging notice and one query per row; "Complete ✓" showed an escaped entity.
+- The assign page listed suspended users, and its help text said revoking deletes progress (it keeps it).
+- Confirmation dialogs broke on translations containing quotes.
+- Removed the "notify overdue" setting, which no task ever used.
+- New regression tests cover the fixes above; tests use PHPUnit attributes.
+
+## [1.0.12] - 2026-10-12
+
+- Enforce independent learner course progression using previous required courses.
+- Recognise configured final assignment submissions and finished quizzes without waiting for manual marking.
+- Read Moodle's configured course-completion activity requirements and ALL/ANY aggregation.
+- Add stage release dates and elapsed-day delays from allocation, course start, enrolment or previous course completion.
+- Explain unmet conditions consistently without changing grades, completions or enrolments.
+- Validate release-date settings before atomically saving program definitions.
+
 ## [1.0.10] - 2026-10-12
 
 - Evaluate program completion from verified course evidence and required sign-offs.

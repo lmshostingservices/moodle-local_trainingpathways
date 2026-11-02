@@ -33,24 +33,45 @@ final class progress_service {
         $factory = \core\lock\lock_config::get_lock_factory('local_trainingpathways');
         $lock = $factory->get_lock('allocate_' . $pathwayid . '_' . $userid, 10);
         if (!$lock) {
-            throw new \moodle_exception('locktimeout');
+            throw new \moodle_exception('error:locktimeout', 'local_trainingpathways');
         }
         try {
             $DB->get_record('local_tp_pathways', ['id' => $pathwayid, 'status' => 'active'], '*', MUST_EXIST);
             $DB->get_record('user', ['id' => $userid, 'deleted' => 0, 'suspended' => 0], '*', MUST_EXIST);
-            $existing = $DB->get_record('local_tp_assignments',
-                ['pathwayid' => $pathwayid, 'userid' => $userid, 'status' => 'active']);
+            $existing = $DB->get_record(
+                'local_tp_assignments',
+                ['pathwayid' => $pathwayid, 'userid' => $userid, 'status' => 'active'],
+                '*',
+                IGNORE_MULTIPLE
+            );
             if ($existing) {
                 return (int)$existing->id;
             }
-            return $DB->insert_record('local_tp_assignments', (object)[
-                'pathwayid' => $pathwayid, 'userid' => $userid, 'assignedby' => $USER->id,
-                'timeassigned' => time(), 'targetdate' => $targetdate, 'status' => 'active',
-                'timemodified' => time(),
-            ]);
+            $assignmentid = (int)$DB->insert_record(
+                'local_tp_assignments',
+                (object)[
+                    'pathwayid' => $pathwayid, 'userid' => $userid, 'assignedby' => $USER->id,
+                    'timeassigned' => time(), 'targetdate' => $targetdate, 'status' => 'active',
+                    'timemodified' => time(),
+                ]
+            );
         } finally {
             $lock->release();
         }
+        // Courses the learner had already completed before allocation count straight away; otherwise the
+        // completion event never fires again and the course task could never be ticked.
+        $courseids = $DB->get_fieldset_sql(
+            "SELECT DISTINCT t.courseid
+                                                  FROM {local_tp_tasks} t
+                                                  JOIN {local_tp_stages} s ON s.id = t.stageid
+                                                 WHERE s.pathwayid = ? AND t.tasktype IN ('course', 'quiz')
+                                                   AND t.courseid > 0",
+            [$pathwayid]
+        );
+        foreach ($courseids as $courseid) {
+            self::course_completed($assignmentid, (int)$courseid, $userid);
+        }
+        return $assignmentid;
     }
     /** Reconcile a core completion under the same lock as manual marking/revocation. */
     public static function course_completed(int $assignmentid, int $courseid, int $userid): void {
@@ -59,12 +80,14 @@ final class progress_service {
         $factory = \core\lock\lock_config::get_lock_factory('local_trainingpathways');
         $lock = $factory->get_lock('assignment_' . $assignmentid, 10);
         if (!$lock) {
-            throw new \moodle_exception('locktimeout');
+            throw new \moodle_exception('error:locktimeout', 'local_trainingpathways');
         }
         try {
             $transaction = $DB->start_delegated_transaction();
-            $assignment = $DB->get_record('local_tp_assignments',
-                ['id' => $assignmentid, 'userid' => $userid, 'status' => 'active']);
+            $assignment = $DB->get_record(
+                'local_tp_assignments',
+                ['id' => $assignmentid, 'userid' => $userid, 'status' => 'active']
+            );
             $completion = $DB->get_record('course_completions', ['course' => $courseid, 'userid' => $userid]);
             // An event alone (including a replay after a reset) is not completion evidence.
             if (!$assignment || !$completion || empty($completion->timecompleted)) {
@@ -77,10 +100,13 @@ final class progress_service {
                    JOIN {local_tp_stages} s ON s.id = t.stageid
                   WHERE s.pathwayid = :pathwayid AND t.courseid = :courseid
                     AND t.tasktype IN ('course', 'quiz')",
-                ['pathwayid' => $assignment->pathwayid, 'courseid' => $courseid]);
+                ['pathwayid' => $assignment->pathwayid, 'courseid' => $courseid]
+            );
             foreach ($tasks as $task) {
-                $existing = $DB->get_record('local_tp_progress',
-                    ['assignmentid' => $assignmentid, 'taskid' => $task->id]);
+                $existing = $DB->get_record(
+                    'local_tp_progress',
+                    ['assignmentid' => $assignmentid, 'taskid' => $task->id]
+                );
                 if ($existing && $existing->status === 'complete') {
                     continue;
                 }
@@ -98,11 +124,19 @@ final class progress_service {
             }
             $progress = local_trainingpathways_assignment_progress($assignmentid);
             if ($progress['total'] > 0 && $progress['complete'] === $progress['total']) {
-                $DB->update_record('local_tp_assignments', (object)[
-                    'id' => $assignmentid, 'status' => 'completed', 'timemodified' => time(),
-                ]);
+                $DB->update_record(
+                    'local_tp_assignments',
+                    (object)[
+                        'id' => $assignmentid, 'status' => 'completed', 'timemodified' => time(),
+                    ]
+                );
             }
             $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            if (isset($transaction) && !$transaction->is_disposed()) {
+                $transaction->rollback($e);
+            }
+            throw $e;
         } finally {
             $lock->release();
         }
@@ -115,13 +149,16 @@ final class progress_service {
         $factory = \core\lock\lock_config::get_lock_factory('local_trainingpathways');
         $lock = $factory->get_lock('assignment_' . $assignmentid, 10);
         if (!$lock) {
-            throw new \moodle_exception('locktimeout');
+            throw new \moodle_exception('error:locktimeout', 'local_trainingpathways');
         }
         try {
             $DB->get_record('local_tp_assignments', ['id' => $assignmentid], '*', MUST_EXIST);
-            $DB->update_record('local_tp_assignments', (object)[
-                'id' => $assignmentid, 'status' => 'revoked', 'timemodified' => time(),
-            ]);
+            $DB->update_record(
+                'local_tp_assignments',
+                (object)[
+                    'id' => $assignmentid, 'status' => 'revoked', 'timemodified' => time(),
+                ]
+            );
         } finally {
             $lock->release();
         }
@@ -149,17 +186,25 @@ final class progress_service {
         $factory = \core\lock\lock_config::get_lock_factory('local_trainingpathways');
         $lock = $factory->get_lock('assignment_' . $assignmentid, 10);
         if (!$lock) {
-            throw new \moodle_exception('locktimeout');
+            throw new \moodle_exception('error:locktimeout', 'local_trainingpathways');
         }
         try {
             $transaction = $DB->start_delegated_transaction();
             $assignment = $DB->get_record('local_tp_assignments', ['id' => $assignmentid], '*', MUST_EXIST);
             $task = $DB->get_record('local_tp_tasks', ['id' => $taskid], '*', MUST_EXIST);
             $stage = $DB->get_record('local_tp_stages', ['id' => $task->stageid], '*', MUST_EXIST);
-            self::validate_change($assignment, $task, $stage, $status, (int)$USER->id,
-                has_capability('local/trainingpathways:signoff', \context_system::instance()));
-            $existing = $DB->get_record('local_tp_progress',
-                ['assignmentid' => $assignmentid, 'taskid' => $taskid]);
+            self::validate_change(
+                $assignment,
+                $task,
+                $stage,
+                $status,
+                (int)$USER->id,
+                has_capability('local/trainingpathways:signoff', \context_system::instance())
+            );
+            $existing = $DB->get_record(
+                'local_tp_progress',
+                ['assignmentid' => $assignmentid, 'taskid' => $taskid]
+            );
             $record = (object)[
                 'assignmentid' => $assignmentid, 'taskid' => $taskid,
                 'userid' => $assignment->userid, 'status' => $status,
@@ -174,12 +219,20 @@ final class progress_service {
             }
             $progress = local_trainingpathways_assignment_progress($assignmentid);
             if ($progress['total'] > 0 && $progress['complete'] === $progress['total']) {
-                $DB->update_record('local_tp_assignments', (object)[
-                    'id' => $assignmentid, 'status' => 'completed', 'timemodified' => time(),
-                ]);
+                $DB->update_record(
+                    'local_tp_assignments',
+                    (object)[
+                        'id' => $assignmentid, 'status' => 'completed', 'timemodified' => time(),
+                    ]
+                );
             }
             $transaction->allow_commit();
             return $progress;
+        } catch (\Throwable $e) {
+            if (isset($transaction) && !$transaction->is_disposed()) {
+                $transaction->rollback($e);
+            }
+            throw $e;
         } finally {
             $lock->release();
         }

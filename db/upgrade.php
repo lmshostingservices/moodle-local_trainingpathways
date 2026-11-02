@@ -31,8 +31,31 @@ defined('MOODLE_INTERNAL') || die();
  * @return bool
  */
 function xmldb_local_trainingpathways_upgrade($oldversion) {
+    global $DB;
     if ($oldversion < 2026060300) {
         upgrade_plugin_savepoint(true, 2026060300, 'local', 'trainingpathways');
+    }
+    if ($oldversion < 2026101202) {
+        $table = new xmldb_table('local_tp_pathways');
+        $field = new xmldb_field('sequential', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        if (!$DB->get_manager()->field_exists($table, $field)) {
+            $DB->get_manager()->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026101202, 'local', 'trainingpathways');
+    }
+    if ($oldversion < 2026101203) {
+        $table = new xmldb_table('local_tp_stages');
+        $fields = [
+            new xmldb_field('releaseat', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0'),
+            new xmldb_field('delaydays', XMLDB_TYPE_INTEGER, '5', null, XMLDB_NOTNULL, null, '0'),
+            new xmldb_field('delayfrom', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'allocation'),
+        ];
+        foreach ($fields as $field) {
+            if (!$DB->get_manager()->field_exists($table, $field)) {
+                $DB->get_manager()->add_field($table, $field);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026101203, 'local', 'trainingpathways');
     }
     return true;
 }

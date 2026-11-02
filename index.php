@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * local_trainingpathways file.
+ * Training Pathways entry point; redirects to the page that suits the user.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs

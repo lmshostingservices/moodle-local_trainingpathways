@@ -22,6 +22,26 @@ defined('MOODLE_INTERNAL') || die();
  * @copyright  2026 LMS-Labs
  * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
  */
+/**
+ * Apply sequential course restrictions to browser and validated external requests.
+ *
+ * @param mixed $courseorid Requested course or ID.
+ * @param bool $autologinguest Guest flag.
+ * @param mixed $cm Course module.
+ * @param bool $setwantsurltome Return URL flag.
+ * @param bool $preventredirect Redirect flag.
+ * @return void
+ */
+function local_trainingpathways_after_require_login($courseorid, $autologinguest, $cm,
+        $setwantsurltome, $preventredirect): void {
+    global $USER;
+    $courseid = is_object($courseorid) ? (int)$courseorid->id : (int)$courseorid;
+    if ($cm && !empty($cm->course)) {
+        $courseid = (int)$cm->course;
+    }
+    \local_trainingpathways\sequence_service::require_access((int)$USER->id, $courseid);
+}
+
 function local_trainingpathways_extend_navigation(global_navigation $nav) {
     if (!isloggedin() || isguestuser()) {
         return;
@@ -34,7 +54,8 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'manage.php',
             navigation_node::TYPE_CUSTOM,
-            null, 'trainingpathways_manage',
+            null,
+            'trainingpathways_manage',
             new pix_icon('i/competencies', '')
         );
     } elseif (has_capability('local/trainingpathways:viewall', $context)) {
@@ -42,7 +63,8 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'dashboard.php',
             navigation_node::TYPE_CUSTOM,
-            null, 'trainingpathways_dashboard',
+            null,
+            'trainingpathways_dashboard',
             new pix_icon('i/competencies', '')
         );
     } elseif (has_capability('local/trainingpathways:view', $context)) {
@@ -50,7 +72,8 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'view.php',
             navigation_node::TYPE_CUSTOM,
-            null, 'trainingpathways_view',
+            null,
+            'trainingpathways_view',
             new pix_icon('i/competencies', '')
         );
     }
@@ -115,9 +138,14 @@ function local_trainingpathways_assignment_progress(int $assignmentid): array {
 function local_trainingpathways_get_pathway_structure(int $pathwayid): array {
     global $DB;
 
-    $stages = $DB->get_records('local_tp_stages', ['pathwayid' => $pathwayid], 'sortorder ASC');
+    $stages = $DB->get_records(
+        'local_tp_stages',
+        ['pathwayid' => $pathwayid],
+        'sortorder ASC, id ASC',
+        'id, pathwayid, name, description, sortorder, timecreated, releaseat, delaydays, delayfrom'
+    );
     foreach ($stages as &$stage) {
-        $stage->tasks = $DB->get_records('local_tp_tasks', ['stageid' => $stage->id], 'sortorder ASC');
+        $stage->tasks = $DB->get_records('local_tp_tasks', ['stageid' => $stage->id], 'sortorder ASC, id ASC');
     }
     unset($stage);
     return $stages;
@@ -141,9 +169,12 @@ function local_trainingpathways_get_progress_map(int $assignmentid): array {
  * Returns: 'complete' | 'inprogress' | 'notstarted'
  */
 function local_trainingpathways_stage_status(array $tasks, array $progressMap): string {
-    $tasks = array_filter($tasks, static function ($task) {
-        return !empty($task->required);
-    });
+    $tasks = array_filter(
+        $tasks,
+        static function ($task) {
+            return !empty($task->required);
+        }
+    );
     if (empty($tasks)) {
         return 'notstarted';
     }
@@ -232,4 +263,26 @@ function local_trainingpathways_render_header(string $activetab = 'view'): void 
             . $tab['label'] . '</a>';
     }
     echo '</div>';
+}
+
+/**
+ * Group cleaned task fields posted as name[stageindex_taskindex] into [stageindex][taskindex].
+ *
+ * @param array $values Values from optional_param_array(), keyed "stage_task".
+ * @return array<int, array<int, mixed>>
+ */
+function local_trainingpathways_group_tasks(array $values): array {
+    $grouped = [];
+    foreach ($values as $key => $value) {
+        if (!preg_match('/^(\d+)_(\d+)$/', (string)$key, $m)) {
+            continue;
+        }
+        $grouped[(int)$m[1]][(int)$m[2]] = $value;
+    }
+    ksort($grouped);
+    foreach ($grouped as &$tasks) {
+        ksort($tasks);
+    }
+    unset($tasks);
+    return $grouped;
 }

@@ -8,6 +8,7 @@
         <FIELD NAME="id"          TYPE="int"  LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="name"        TYPE="char" LENGTH="255" NOTNULL="true"/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="sequential" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="colour"      TYPE="char" LENGTH="30"  NOTNULL="true" DEFAULT="blue"/>
         <FIELD NAME="status"      TYPE="char" LENGTH="20"  NOTNULL="true" DEFAULT="active" COMMENT="active|archived"/>
         <FIELD NAME="sortorder"   TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
@@ -32,6 +33,9 @@
         <FIELD NAME="description" TYPE="text" NOTNULL="false"/>
         <FIELD NAME="sortorder"   TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timecreated" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="releaseat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="delaydays" TYPE="int" LENGTH="5" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="delayfrom" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="allocation"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary"   TYPE="primary"  FIELDS="id"/>

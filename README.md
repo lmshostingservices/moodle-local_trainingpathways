@@ -37,9 +37,21 @@ assigned programs and managers can review the evidence supporting completion.
 Allocated definitions are protected so later edits cannot silently change
 existing obligations; use a new program definition for a changed program.
 
-Stage display order is not a site-wide course access restriction. Moodle
-enrolment and access controls continue to govern direct access to courses.
-Do not interpret a program task checkbox as verified course completion.
+Course progression is optional and independent for each learner. Choose
+unrestricted access, completion of preceding required courses, or submission
+of their configured course-completion activities without waiting for marking.
+Final assignment submissions and finished non-preview quiz attempts count;
+drafts, abandoned attempts and mere page views do not. Moodle's configured
+activity ALL/ANY aggregation is respected. Other activities need actual Moodle
+completion evidence. Progression never awards grades or course completion.
+
+Each stage can also require a fixed release date and an elapsed-day delay from
+allocation, target-course start, active enrolment, or preceding required course
+completion. All enabled conditions must hold. Missing start events keep access
+locked. Existing completed courses remain usable. Browser course access and
+Moodle external requests that validate course context enforce the same rules.
+Moodle enrolment and other access controls still apply. Do not interpret a
+program task checkbox as verified course completion.
 
 ## Pricing
 
