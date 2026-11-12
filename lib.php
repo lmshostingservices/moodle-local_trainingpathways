@@ -58,7 +58,8 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             'trainingpathways_manage',
             new pix_icon('i/competencies', '')
         );
-    } elseif (has_capability('local/trainingpathways:viewall', $context)) {
+    } elseif (has_capability('local/trainingpathways:viewall', $context) ||
+            \local_trainingpathways\local\audience::current(0)->oversees()) {
         $nav->add(
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'dashboard.php',
@@ -244,11 +245,14 @@ function local_trainingpathways_render_header(string $activetab = 'view'): void 
     if (has_capability('local/trainingpathways:view', $context)) {
         $tabs[] = ['key'=>'view',      'url'=>'view.php',      'label'=>'&#127775; My Pathway'];
     }
-    if ($canViewAll || $canManage) {
+    $oversees = $canViewAll || \local_trainingpathways\local\audience::current(0)->oversees();
+    if ($oversees || $canManage) {
         $tabs[] = ['key'=>'dashboard', 'url'=>'dashboard.php', 'label'=>'&#128202; Team Dashboard'];
     }
     if ($canManage) {
         $tabs[] = ['key'=>'manage',    'url'=>'manage.php',    'label'=>'&#9881; Manage Pathways'];
+    }
+    if ($canManage || ($oversees && has_capability('local/trainingpathways:assign', $context))) {
         $tabs[] = ['key'=>'assign',    'url'=>'assign.php',    'label'=>'&#128100; Assign'];
     }
 

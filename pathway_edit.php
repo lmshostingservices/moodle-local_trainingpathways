@@ -61,6 +61,7 @@ if ($pathwayid) {
     $pathway->name   = '';
     $pathway->description = '';
     $pathway->colour = 'blue';
+    $pathway->clientid = \local_trainingpathways\local\audience::current_filter();
     $stages = [];
     $PAGE->set_title(get_string('page_new_pathway', 'local_trainingpathways'));
 }
@@ -89,6 +90,11 @@ if (data_submitted()) {
     if (!in_array($sequential, [0, 1, 2], true)) {
         throw new invalid_parameter_exception('Invalid course progression mode');
     }
+    // Shared (0) or one client's own pathway. Kept as-is when there are no Client portal clients.
+    $clientid = \local_trainingpathways\local\audience::clients() ? optional_param('pathway_clientid', 0, PARAM_INT) : (int)($pathway->clientid ?? 0);
+    if ($clientid && !\local_trainingpathways\local\audience::client_exists($clientid)) {
+        throw new invalid_parameter_exception('Unknown client');
+    }
     $now         = time();
     $releaseDates = optional_param_array('stage_releaseat', [], PARAM_TEXT);
     $releaseDays = optional_param_array('stage_delaydays', [], PARAM_INT);
@@ -112,6 +118,7 @@ if (data_submitted()) {
                 'description'  => $description,
                 'sequential'   => $sequential,
                 'colour'       => $colour,
+                'clientid'     => $clientid,
                 'timemodified' => $now,
             ]
         );
@@ -128,6 +135,7 @@ if (data_submitted()) {
                 'timecreated'  => $now,
                 'timemodified' => $now,
                 'createdby'    => $USER->id,
+                'clientid'     => $clientid,
             ]
         );
     }
@@ -334,6 +342,14 @@ local_trainingpathways_render_header('manage');
     ); ?>
     <p class="text-muted"><?php echo get_string('sequentialcompletion_help', 'local_trainingpathways'); ?></p>
   </div>
+  <?php if (\local_trainingpathways\local\audience::clients()): ?>
+  <div class="form-group">
+    <label for="pathway_clientid"><?php echo get_string('client', 'local_trainingpathways'); ?></label>
+    <?php echo html_writer::select(\local_trainingpathways\local\audience::client_options(), 'pathway_clientid', (int)($pathway->clientid ?? 0), false,
+        ['id' => 'pathway_clientid', 'class' => 'form-control']); ?>
+    <p class="text-muted"><?php echo get_string('client_pathway_help', 'local_trainingpathways'); ?></p>
+  </div>
+  <?php endif; ?>
   <div class="form-group mb-0">
     <label style="font-weight:600;font-size:0.88rem;display:block;margin-bottom:0.4rem">
       <?php echo get_string('pathway_colour','local_trainingpathways'); ?>

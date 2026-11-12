@@ -53,6 +53,18 @@ $capabilities = [
     ],
 
     // Create, edit and delete pathway definitions.
+    // Line managers: see the pathways of their own team as recorded in AI Training Matrix (staff they manage and
+    // departments they manage). Granted to every authenticated user because access comes from that data.
+    'local/trainingpathways:viewteam' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype'     => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes'  => [
+            'user'    => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     'local/trainingpathways:manage' => [
         'riskbitmask' => RISK_SPAM | RISK_PERSONAL,
         'captype'     => 'write',

@@ -56,8 +56,7 @@ try {
         case 'get_progress': {
             $assignmentid = required_param('assignmentid', PARAM_INT);
             $asgn = $DB->get_record('local_tp_assignments', ['id' => $assignmentid], '*', MUST_EXIST);
-            if ((int)$asgn->userid !== (int)$USER->id
-                && !has_capability('local/trainingpathways:viewall', $context)) {
+            if (!\local_trainingpathways\local\audience::can_view_user((int)$asgn->userid)) {
                 throw new moodle_exception('accessdenied', 'local_trainingpathways');
             }
             $prog = local_trainingpathways_assignment_progress($assignmentid);

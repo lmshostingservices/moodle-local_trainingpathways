@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] - 2026-11-12
+
+Client and line-manager scoping. Tested on Moodle 4.5 (PostgreSQL 16, PHP 8.3), upgrading from 1.0.14.
+
+### Added
+- **Client pathways.** With the Client portal installed, a pathway can be shared or belong to one client. A client's own pathway can only be assigned to that client's learners. Existing pathways become shared.
+- **Client selector** on Manage, Assign and Team Dashboard for administrators, shared with AI Training Matrix.
+- **Line managers.** New capability `local/trainingpathways:viewteam`, given to every authenticated user. With AI Training Matrix 1.1.0 installed, managers get the Team Dashboard for the staff whose manager they are and for everyone in the departments they manage.
+
+### Changed
+- Assigning, revoking and viewing other people's pathways is limited to the people in your scope: everyone for `viewall`, otherwise your own team. Someone with `assign` but neither `viewall` nor a team can no longer assign pathways to arbitrary users.
+- Sign-off tasks can only be signed off for people in the signer's scope, as well as needing `local/trainingpathways:signoff`.
+
 ## [1.0.14] - 2026-11-02
 
 Release pipeline fixes (no behaviour change).

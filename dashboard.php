@@ -27,7 +27,15 @@ require_once(__DIR__ . '/lib.php');
 
 require_login();
 $context = context_system::instance();
-require_capability('local/trainingpathways:viewall', $context);
+$clientparam = optional_param('client', -1, PARAM_INT);
+if ($clientparam >= 0 && has_capability('local/trainingpathways:viewall', $context)) {
+    \local_trainingpathways\local\audience::current_filter($clientparam);
+}
+// Everyone's pathways (viewall), or a line manager's own team.
+$audience = \local_trainingpathways\local\audience::current();
+if (!$audience->oversees()) {
+    require_capability('local/trainingpathways:viewall', $context);
+}
 
 $filterPathway = optional_param('filter_pathway', 0, PARAM_INT);
 $filterStatus  = optional_param('filter_status',  'active', PARAM_ALPHA);
@@ -39,8 +47,7 @@ $PAGE->set_pagelayout('standard');
 $PAGE->requires->css('/local/trainingpathways/styles.css');
 
 // ── Load assignments ───────────────────────────────────────────────────────
-$params = [];
-$where  = '1=1';
+[$where, $params] = $audience->user_condition('a.userid');
 
 if ($filterPathway) {
     $where .= ' AND a.pathwayid = :fpid';
@@ -64,22 +71,27 @@ $assignments = $DB->get_records_sql(
     $params
 );
 
-// Summary stats (always from active assignments).
-$totalActive = (int)$DB->count_records('local_tp_assignments', ['status' => 'active']);
-$totalComplete = (int)$DB->count_records('local_tp_assignments', ['status' => 'completed']);
+// Summary stats (always from active assignments), for the people in the audience only.
+[$audsql, $audparams] = $audience->user_condition('a.userid');
+$totalActive = (int)$DB->count_records_sql(
+    "SELECT COUNT(a.id) FROM {local_tp_assignments} a WHERE a.status = 'active' AND $audsql", $audparams);
+$totalComplete = (int)$DB->count_records_sql(
+    "SELECT COUNT(a.id) FROM {local_tp_assignments} a WHERE a.status = 'completed' AND $audsql", $audparams);
 $overdueCount = (int)$DB->count_records_sql(
-    "SELECT COUNT(id) FROM {local_tp_assignments}
-      WHERE status = 'active' AND targetdate IS NOT NULL AND targetdate < :now",
-    ['now' => time()]
+    "SELECT COUNT(a.id) FROM {local_tp_assignments} a
+      WHERE a.status = 'active' AND a.targetdate IS NOT NULL AND a.targetdate < :now AND $audsql",
+    ['now' => time()] + $audparams
 );
 $inProgress = (int)$DB->count_records_sql(
     "SELECT COUNT(DISTINCT a.id)
        FROM {local_tp_assignments} a
        JOIN {local_tp_progress} p ON p.assignmentid = a.id AND p.status = 'complete'
-      WHERE a.status = 'active'"
+      WHERE a.status = 'active' AND $audsql", $audparams
 );
 
-$pathways = $DB->get_records('local_tp_pathways', ['status' => 'active'], 'name ASC');
+[$pwsql, $pwparams] = $audience->pathway_condition('p');
+$pathways = $DB->get_records_sql("SELECT p.* FROM {local_tp_pathways} p WHERE p.status = :status AND $pwsql
+                                 ORDER BY p.name ASC", ['status' => 'active'] + $pwparams);
 
 // Build progress for each assignment.
 $progData = [];
@@ -95,6 +107,11 @@ local_trainingpathways_render_header('dashboard');
 
 <div class="tp-page-title"><?php echo get_string('page_dashboard','local_trainingpathways'); ?></div>
 <div class="tp-page-subtitle"><?php echo get_string('dashboard_subtitle','local_trainingpathways'); ?></div>
+<?php if ($audience->mode() === \local_trainingpathways\local\audience::ALL) {
+    echo \local_trainingpathways\local\audience::filter_selector(new moodle_url('/local/trainingpathways/dashboard.php'));
+} else {
+    echo html_writer::tag('p', get_string('team_scope_note', 'local_trainingpathways'), ['class' => 'text-muted']);
+} ?>
 
 <!-- Help box: reading the dashboard -->
 <details class="tp-help-box">

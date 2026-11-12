@@ -15,12 +15,14 @@
         <FIELD NAME="timecreated" TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="createdby"   TYPE="int"  LENGTH="10"  NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="clientid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Client portal client id; 0 = shared across all clients"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
       <INDEXES>
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
+        <INDEX NAME="clientid" UNIQUE="false" FIELDS="clientid"/>
       </INDEXES>
     </TABLE>
 

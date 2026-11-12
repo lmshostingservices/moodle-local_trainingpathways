@@ -32,6 +32,10 @@ require_capability('local/trainingpathways:manage', $context);
 $action     = optional_param('action',     '',  PARAM_ALPHA);
 $pathwayid  = optional_param('pathwayid',  0,   PARAM_INT);
 $showarchive= optional_param('archived',   0,   PARAM_INT);
+$clientparam = optional_param('client', -1, PARAM_INT);
+if ($clientparam >= 0) {
+    \local_trainingpathways\local\audience::current_filter($clientparam);
+}
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/trainingpathways/manage.php'));
@@ -84,7 +88,10 @@ if ($action === 'unarchive' && $pathwayid) {
 
 // ── Load pathways ──────────────────────────────────────────────────────────
 $statusFilter = $showarchive ? 'archived' : 'active';
-$pathways = $DB->get_records('local_tp_pathways', ['status' => $statusFilter], 'sortorder ASC, name ASC');
+$audience = \local_trainingpathways\local\audience::current();
+[$pwsql, $pwparams] = $audience->pathway_condition('p');
+$pathways = $DB->get_records_sql("SELECT p.* FROM {local_tp_pathways} p WHERE p.status = :status AND $pwsql
+                                 ORDER BY p.sortorder ASC, p.name ASC", ['status' => $statusFilter] + $pwparams);
 
 foreach ($pathways as &$pw) {
     $stageCount = $DB->count_records('local_tp_stages', ['pathwayid' => $pw->id]);
@@ -109,6 +116,8 @@ local_trainingpathways_render_header('manage');
     <div>
       <div class="tp-page-title"><?php echo get_string('page_manage', 'local_trainingpathways'); ?></div>
       <div class="tp-page-subtitle"><?php echo get_string('manage_subtitle', 'local_trainingpathways'); ?></div>
+      <?php echo \local_trainingpathways\local\audience::filter_selector(new moodle_url('/local/trainingpathways/manage.php',
+          $showarchive ? ['archived' => 1] : [])); ?>
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
       <?php if ($showarchive): ?>
@@ -179,6 +188,11 @@ local_trainingpathways_render_header('manage');
         <div class="tp-pathway-card-body">
           <div class="tp-pathway-card-name">
             <?php echo s($pw->name); ?>
+            <?php if (\local_trainingpathways\local\audience::clients()): ?>
+              <span class="badge <?php echo $pw->clientid ? 'badge-primary' : 'badge-secondary'; ?>"
+                    style="font-size:0.72rem;font-weight:500"><?php
+                  echo \local_trainingpathways\local\audience::client_name((int)$pw->clientid); ?></span>
+            <?php endif; ?>
             <?php if ($showarchive): ?>
               <span class="tp-archived-badge">Archived</span>
             <?php endif; ?>

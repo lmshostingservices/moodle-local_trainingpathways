@@ -211,3 +211,13 @@ $string['privacy:managed'] = 'Pathways managed';
 $string['accessdenied'] = 'You do not have permission to change this task.';
 $string['invalidparam'] = 'Invalid request: {$a}';
 $string['error:locktimeout'] = 'The pathway is being updated by another request. Please try again in a moment.';
+
+// Client and team scoping (1.1.0).
+$string['trainingpathways:viewteam'] = 'View the pathways of staff you manage';
+$string['client'] = 'Client';
+$string['client_all'] = 'All clients';
+$string['client_shared'] = 'Shared';
+$string['client_unknown'] = 'Unknown client ({$a})';
+$string['client_pathway_help'] = 'A shared pathway can be given to anyone. A client\'s own pathway can only be given to that client\'s learners.';
+$string['assign_refused'] = '{$a} person(s) were not assigned: they are outside the people you manage, or the pathway belongs to a client they are not a learner of.';
+$string['team_scope_note'] = 'Showing the staff who report to you and everyone in the departments you manage.';

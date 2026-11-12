@@ -53,6 +53,11 @@ Moodle external requests that validate course context enforce the same rules.
 Moodle enrolment and other access controls still apply. Do not interpret a
 program task checkbox as verified course completion.
 
+## Clients and line managers
+
+- With the Client portal installed, a pathway is either *Shared* or belongs to one client. A client's own pathway can only be assigned to that client's learners. Administrators pick a client on the Manage, Assign and Team Dashboard pages.
+- With AI Training Matrix 1.1.0 installed, line managers (a staff member's direct manager, or a department manager) get the Team Dashboard for their own team and can sign off their team's tasks if they hold the sign-off capability.
+
 ## Pricing
 
 The one-time Pathways unlock is 50 LMS Labs credits or US$5 on Moodle Marketplace.

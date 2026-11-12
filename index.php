@@ -34,7 +34,8 @@ $PAGE->set_pagelayout('standard');
 
 if (has_capability('local/trainingpathways:manage', $context)) {
     redirect(new moodle_url('/local/trainingpathways/manage.php'));
-} elseif (has_capability('local/trainingpathways:viewall', $context)) {
+} elseif (has_capability('local/trainingpathways:viewall', $context) ||
+        \local_trainingpathways\local\audience::current(0)->oversees()) {
     redirect(new moodle_url('/local/trainingpathways/dashboard.php'));
 } else {
     redirect(new moodle_url('/local/trainingpathways/view.php'));

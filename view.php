@@ -33,8 +33,8 @@ require_capability('local/trainingpathways:view', $context);
 $viewUserId   = (int)optional_param('userid', $USER->id, PARAM_INT);
 $assignmentid = optional_param('assignmentid', 0,         PARAM_INT);
 
-// Non-managers can only view their own pathway.
-if ($viewUserId !== (int)$USER->id && !has_capability('local/trainingpathways:viewall', $context)) {
+// Others' pathways only for people in the viewer's audience (everyone, or their own team).
+if ($viewUserId !== (int)$USER->id && !\local_trainingpathways\local\audience::can_view_user($viewUserId)) {
     $viewUserId = (int)$USER->id;
 }
 

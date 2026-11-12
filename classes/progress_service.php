@@ -199,7 +199,9 @@ final class progress_service {
                 $stage,
                 $status,
                 (int)$USER->id,
-                has_capability('local/trainingpathways:signoff', \context_system::instance())
+                has_capability('local/trainingpathways:signoff', \context_system::instance()) &&
+                    ((int)$assignment->userid === (int)$USER->id ||
+                     \local_trainingpathways\local\audience::can_view_user((int)$assignment->userid))
             );
             $existing = $DB->get_record(
                 'local_tp_progress',

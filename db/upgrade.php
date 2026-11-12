@@ -57,5 +57,20 @@ function xmldb_local_trainingpathways_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026101203, 'local', 'trainingpathways');
     }
+    if ($oldversion < 2026111200) {
+        // Client scoping. Existing pathways become shared (clientid 0), exactly how they behaved before.
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table('local_tp_pathways');
+        $field = new xmldb_field('clientid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'createdby',
+            'Client portal client id; 0 = shared across all clients');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('clientid', XMLDB_INDEX_NOTUNIQUE, ['clientid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+        upgrade_plugin_savepoint(true, 2026111200, 'local', 'trainingpathways');
+    }
     return true;
 }
