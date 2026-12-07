@@ -30,8 +30,8 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
                 var assignmentid = form.querySelector('[name="assignmentid"]').value;
-                var taskid       = form.querySelector('[name="taskid"]').value;
-                var status       = form.querySelector('[name="status"]').value;
+                var taskid = form.querySelector('[name="taskid"]').value;
+                var status = form.querySelector('[name="status"]').value;
                 markTask(parseInt(assignmentid), parseInt(taskid), status, form);
             });
         });
@@ -39,6 +39,11 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
 
     /**
      * Send mark_task AJAX request and update UI on success.
+     *
+     * @param {number} assignmentid Assignment id.
+     * @param {number} taskid Task id.
+     * @param {string} status New status.
+     * @param {HTMLFormElement} form The task toggle form.
      */
     function markTask(assignmentid, taskid, status, form) {
         var btn = form.querySelector('button[type="submit"]');
@@ -48,58 +53,88 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
         }
 
         var data = new FormData();
-        data.append('action',       'mark_task');
+        data.append('action', 'mark_task');
         data.append('assignmentid', assignmentid);
-        data.append('taskid',       taskid);
-        data.append('status',       status);
-        data.append('sesskey',      _sesskey);
+        data.append('taskid', taskid);
+        data.append('status', status);
+        data.append('sesskey', _sesskey);
 
-        fetch(_ajaxUrl, { method: 'POST', body: data })
-            .then(function(r) { return r.json(); })
+        fetch(_ajaxUrl, {method: 'POST', body: data})
+            .then(function(r) {
+                return r.json();
+            })
             .then(function(json) {
-                if (!json.ok) {
-                    throw new Error(json.error || 'Unknown error');
-                }
-                updateTaskUI(form, status, json.progress);
+                return handleResponse(json, form, status);
             })
             .catch(function(err) {
                 Notification.addNotification({
                     message: 'Error updating task: ' + err.message,
                     type: 'error'
                 });
-                if (btn) { btn.disabled = false; btn.style.opacity = ''; }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.style.opacity = '';
+                }
             });
     }
 
     /**
+     * Check the server response and update the page.
+     *
+     * @param {Object} json Decoded response from ajax.php.
+     * @param {HTMLFormElement} form The task toggle form.
+     * @param {string} status The status that was saved.
+     * @return {Object} The response.
+     */
+    function handleResponse(json, form, status) {
+        if (!json.ok) {
+            throw new Error(json.error || 'Unknown error');
+        }
+        updateTaskUI(form, status, json.progress);
+        return json;
+    }
+
+    /**
      * Update the task row UI and progress bar after a successful AJAX call.
+     *
+     * @param {HTMLFormElement} form The task toggle form.
+     * @param {string} newStatus The status that was saved.
+     * @param {Object} progress Overall progress returned by the server.
      */
     function updateTaskUI(form, newStatus, progress) {
-        var taskRow  = form.closest('.tp-task-row');
+        var taskRow = form.closest('.tp-task-row');
         var taskName = taskRow ? taskRow.querySelector('.tp-task-name') : null;
 
         if (newStatus === 'complete') {
-            if (taskName) taskName.classList.add('complete');
+            if (taskName) {
+                taskName.classList.add('complete');
+            }
             // Swap the hidden status value for the next toggle.
             var statusInput = form.querySelector('[name="status"]');
-            if (statusInput) statusInput.value = 'notstarted';
+            if (statusInput) {
+                statusInput.value = 'notstarted';
+            }
             // Swap button text.
             var btn = form.querySelector('button[type="submit"]');
             if (btn) {
                 btn.classList.remove('success');
                 btn.textContent = 'Mark Incomplete';
-                btn.disabled    = false;
+                btn.disabled = false;
                 btn.style.opacity = '';
             }
         } else {
-            if (taskName) taskName.classList.remove('complete');
+            if (taskName) {
+                taskName.classList.remove('complete');
+            }
             var statusInput2 = form.querySelector('[name="status"]');
-            if (statusInput2) statusInput2.value = 'complete';
+            if (statusInput2) {
+                statusInput2.value = 'complete';
+            }
             var btn2 = form.querySelector('button[type="submit"]');
             if (btn2) {
                 btn2.classList.add('success');
                 btn2.textContent = 'Mark Complete';
-                btn2.disabled    = false;
+                btn2.disabled = false;
                 btn2.style.opacity = '';
             }
         }
@@ -108,8 +143,12 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
         if (progress) {
             var bar = document.querySelector('.tp-progress-bar');
             var pct = document.querySelector('.tp-progress-percent');
-            if (bar) bar.style.width = progress.percent + '%';
-            if (pct) pct.textContent = progress.percent + '%';
+            if (bar) {
+                bar.style.width = progress.percent + '%';
+            }
+            if (pct) {
+                pct.textContent = progress.percent + '%';
+            }
         }
 
         // Update stage badges.
@@ -122,14 +161,18 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
     function updateStageBadges() {
         document.querySelectorAll('.tp-stage').forEach(function(stageEl) {
             var taskRows = stageEl.querySelectorAll('.tp-task-row');
-            if (!taskRows.length) return;
-            var total    = taskRows.length;
+            if (!taskRows.length) {
+                return;
+            }
+            var total = taskRows.length;
             var complete = 0;
             taskRows.forEach(function(row) {
                 var nm = row.querySelector('.tp-task-name');
-                if (nm && nm.classList.contains('complete')) complete++;
+                if (nm && nm.classList.contains('complete')) {
+                    complete++;
+                }
             });
-            var icon  = stageEl.querySelector('.tp-stage-icon');
+            var icon = stageEl.querySelector('.tp-stage-icon');
             var badge = stageEl.querySelector('.tp-stage-badge');
             var status;
             if (complete === total) {
@@ -141,11 +184,16 @@ define(['core/ajax', 'core/str', 'core/notification'], function(Ajax, Str, Notif
             }
             if (icon) {
                 icon.className = 'tp-stage-icon ' + status;
-                icon.innerHTML = status === 'complete' ? '&#10003;' : (status === 'inprogress' ? '&#9654;' : icon.innerHTML);
+                if (status === 'complete') {
+                    icon.innerHTML = '&#10003;';
+                } else if (status === 'inprogress') {
+                    icon.innerHTML = '&#9654;';
+                }
             }
             if (badge) {
                 badge.className = 'tp-stage-badge tp-badge-' + status;
-                badge.textContent = status === 'complete' ? 'Complete' : (status === 'inprogress' ? 'In Progress' : 'Not Started');
+                var labels = {complete: 'Complete', inprogress: 'In Progress', notstarted: 'Not Started'};
+                badge.textContent = labels[status];
             }
         });
     }

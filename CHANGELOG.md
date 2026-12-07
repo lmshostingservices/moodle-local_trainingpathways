@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.1] - 2026-12-07
+
+Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet, JavaScript).
+No changes to features or settings.
+
+### Changed
+- The plugin's database tables are renamed from `local_tp_*` to `local_trainingpathways_*`, as Moodle requires for
+  plugin tables. The upgrade renames them in place; all pathways, allocations and progress are kept. If you run your
+  own reports or SQL against these tables, use the new names.
+- Pages are now plain PHP rather than mixed PHP and HTML. They look and work the same.
+
 ## [1.1.0] - 2026-11-12
 
 Client and line-manager scoping. Tested on Moodle 4.5 (PostgreSQL 16, PHP 8.3), upgrading from 1.0.14.

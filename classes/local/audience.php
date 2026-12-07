@@ -29,7 +29,7 @@ namespace local_trainingpathways\local;
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class audience {
     /** @var string */
@@ -92,8 +92,10 @@ final class audience {
         if ($userid > 0 && has_capability('local/trainingpathways:viewall', $context, $userid)) {
             return new self(self::ALL, $userid, $clientid);
         }
-        if ($userid > 0 && self::teams_available() &&
-                has_capability('local/trainingpathways:viewteam', $context, $userid)) {
+        if (
+            $userid > 0 && self::teams_available() &&
+                has_capability('local/trainingpathways:viewteam', $context, $userid)
+        ) {
             return new self(self::TEAM, $userid, $clientid);
         }
         return new self(self::NONE, $userid, 0);
@@ -197,8 +199,10 @@ final class audience {
             return false;
         }
         [$sql, $params] = $this->user_condition('u.id');
-        return $DB->record_exists_sql("SELECT 1 FROM {user} u WHERE u.id = :tpuid AND $sql",
-            ['tpuid' => $userid] + $params);
+        return $DB->record_exists_sql(
+            "SELECT 1 FROM {user} u WHERE u.id = :tpuid AND $sql",
+            ['tpuid' => $userid] + $params
+        );
     }
 
     /**

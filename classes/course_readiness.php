@@ -18,8 +18,6 @@
 // Moodle is free software under the GNU GPL v3 or later.
 namespace local_trainingpathways;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Read-only participation evidence from configured course-completion activities.
  *
@@ -38,11 +36,13 @@ final class course_readiness {
     public static function submitted(int $courseid, int $userid): array {
         global $CFG, $DB;
         require_once($CFG->libdir . '/completionlib.php');
-        if ($DB->record_exists_select(
-            'course_completions',
-            'course = ? AND userid = ? AND timecompleted > 0',
-            [$courseid, $userid]
-        )) {
+        if (
+            $DB->record_exists_select(
+                'course_completions',
+                'course = ? AND userid = ? AND timecompleted > 0',
+                [$courseid, $userid]
+            )
+        ) {
             return ['ready' => true, 'reasons' => []];
         }
         $course = $DB->get_record('course', ['id' => $courseid]);

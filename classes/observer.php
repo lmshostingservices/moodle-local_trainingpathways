@@ -1,6 +1,5 @@
 <?php
 // This file is part of Moodle - https://moodle.org/
-// Moodle is distributed under the GNU GPL v3 or later.
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -9,14 +8,14 @@
 //
 // Moodle is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 // along with Moodle. If not, see <https://www.gnu.org/licenses/>.
-namespace local_trainingpathways;
 
-defined('MOODLE_INTERNAL') || die();
+namespace local_trainingpathways;
 
 /**
  * Reconcile verified Moodle course completion with active pathway attempts.
@@ -26,7 +25,11 @@ defined('MOODLE_INTERNAL') || die();
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class observer {
-    /** Handle completion; never use the initiating administrator as the learner. */
+    /**
+     * Handle completion; never use the initiating administrator as the learner.
+     *
+     * @param \core\event\course_completed $event The course completed event.
+     */
     public static function course_completed(\core\event\course_completed $event): void {
         global $DB;
         $userid = (int)$event->relateduserid;
@@ -35,7 +38,7 @@ class observer {
             return;
         }
         $assignments = $DB->get_records(
-            'local_tp_assignments',
+            'local_trainingpathways_assignments',
             ['userid' => $userid, 'status' => 'active'],
             '',
             'id'

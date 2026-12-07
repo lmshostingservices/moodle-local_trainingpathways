@@ -19,10 +19,8 @@
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Execute local_trainingpathways upgrade from the given old version.
@@ -61,8 +59,17 @@ function xmldb_local_trainingpathways_upgrade($oldversion) {
         // Client scoping. Existing pathways become shared (clientid 0), exactly how they behaved before.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_tp_pathways');
-        $field = new xmldb_field('clientid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'createdby',
-            'Client portal client id; 0 = shared across all clients');
+        $field = new xmldb_field(
+            'clientid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'createdby',
+            'Client portal client id; 0 = shared across all clients'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
@@ -71,6 +78,19 @@ function xmldb_local_trainingpathways_upgrade($oldversion) {
             $dbman->add_index($table, $index);
         }
         upgrade_plugin_savepoint(true, 2026111200, 'local', 'trainingpathways');
+    }
+    if ($oldversion < 2026120700) {
+        // Moodle requires plugin tables to start with the plugin name. Rename the local_tp_* tables;
+        // the data, fields and indexes are kept.
+        $dbman = $DB->get_manager();
+        foreach (['pathways', 'stages', 'tasks', 'assignments', 'progress'] as $suffix) {
+            $oldtable = new xmldb_table('local_tp_' . $suffix);
+            $newname = 'local_trainingpathways_' . $suffix;
+            if ($dbman->table_exists($oldtable) && !$dbman->table_exists($newname)) {
+                $dbman->rename_table($oldtable, $newname);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120700, 'local', 'trainingpathways');
     }
     return true;
 }

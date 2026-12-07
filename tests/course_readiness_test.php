@@ -5,21 +5,32 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_trainingpathways;
 
 defined('MOODLE_INTERNAL') || die();
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\course_readiness::class)]
 /**
  * Participation is not a mark, grade or course-completion award.
  *
  * @package local_trainingpathways
  * @copyright 2026 LMS Labs
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_trainingpathways\course_readiness
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\course_readiness::class)]
 final class course_readiness_test extends \advanced_testcase {
-    /** Both configured activities must be submitted; marking is not required. */
+    /**
+     * Both configured activities must be submitted; marking is not required.
+     */
     public function test_assignment_and_quiz_require_both_final_submissions(): void {
         global $DB, $CFG;
         require_once($CFG->libdir . '/completionlib.php');
@@ -86,7 +97,9 @@ final class course_readiness_test extends \advanced_testcase {
         $this->assertFalse(course_readiness::submitted($course->id, $learner->id)['ready']);
     }
 
-    /** Missing completion configuration fails closed rather than inventing evidence. */
+    /**
+     * Missing completion configuration fails closed rather than inventing evidence.
+     */
     public function test_unconfigured_course_is_not_ready(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);

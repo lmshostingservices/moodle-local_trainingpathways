@@ -18,8 +18,6 @@
 // Moodle is free software under the GNU GPL v3 or later.
 namespace local_trainingpathways;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Per-learner course ordering, independent of self-reported task progress.
  *
@@ -40,22 +38,24 @@ final class sequence_service {
      */
     public static function blockers(int $userid, int $courseid): array {
         global $DB;
-        if ($courseid <= SITEID || !$userid || $DB->record_exists_select(
-            'course_completions',
-            'userid = ? AND course = ? AND timecompleted > 0',
-            [$userid, $courseid]
-        )) {
+        if (
+            $courseid <= SITEID || !$userid || $DB->record_exists_select(
+                'course_completions',
+                'userid = ? AND course = ? AND timecompleted > 0',
+                [$userid, $courseid]
+            )
+        ) {
             return [];
         }
         $rows = $DB->get_records_sql(
             "SELECT t.id, t.courseid, t.required, s.pathwayid, p.sequential,
                     s.releaseat, s.delaydays, s.delayfrom
-               FROM {local_tp_tasks} t
-               JOIN {local_tp_stages} s ON s.id = t.stageid
-               JOIN {local_tp_pathways} p ON p.id = s.pathwayid
+               FROM {local_trainingpathways_tasks} t
+               JOIN {local_trainingpathways_stages} s ON s.id = t.stageid
+               JOIN {local_trainingpathways_pathways} p ON p.id = s.pathwayid
               WHERE p.status = 'active'
                 AND EXISTS (
-                    SELECT 1 FROM {local_tp_assignments} a
+                    SELECT 1 FROM {local_trainingpathways_assignments} a
                                  WHERE a.pathwayid = p.id AND a.userid = :uid AND a.status = 'active'
                 )
                 AND t.tasktype IN ('course', 'quiz') AND t.courseid > 0
@@ -113,8 +113,10 @@ final class sequence_service {
      * @return void
      */
     public static function require_access(int $userid, int $courseid): void {
-        if ($courseid <= SITEID || is_siteadmin($userid) ||
-                has_capability('moodle/course:update', \context_course::instance($courseid), $userid)) {
+        if (
+            $courseid <= SITEID || is_siteadmin($userid) ||
+                has_capability('moodle/course:update', \context_course::instance($courseid), $userid)
+        ) {
             return;
         }
         $reasons = self::blockers($userid, $courseid);

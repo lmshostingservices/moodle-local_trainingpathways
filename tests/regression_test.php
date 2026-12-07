@@ -19,17 +19,21 @@ namespace local_trainingpathways;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\writer;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\progress_service::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\privacy\provider::class)]
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_trainingpathways_group_tasks')]
+#[\PHPUnit\Framework\Attributes\CoversFunction('local_trainingpathways_get_pathway_structure')]
 /**
  * Regression tests for defects fixed in 1.0.13.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_trainingpathways\progress_service
+ * @covers \local_trainingpathways\privacy\provider
+ * @covers ::local_trainingpathways_group_tasks
+ * @covers ::local_trainingpathways_get_pathway_structure
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\progress_service::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\privacy\provider::class)]
-#[\PHPUnit\Framework\Attributes\CoversFunction('local_trainingpathways_group_tasks')]
-#[\PHPUnit\Framework\Attributes\CoversFunction('local_trainingpathways_get_pathway_structure')]
 final class regression_test extends \advanced_testcase {
     /**
      * Build a pathway with one course task and one manual task.
@@ -40,25 +44,27 @@ final class regression_test extends \advanced_testcase {
     private function pathway(int $courseid): array {
         global $DB;
         $pathway = $DB->insert_record(
-            'local_tp_pathways',
+            'local_trainingpathways_pathways',
             (object)['name' => 'P', 'status' => 'active',
                 'timecreated' => time(), 'timemodified' => time(), 'createdby' => get_admin()->id]
         );
-        $stage = $DB->insert_record('local_tp_stages', (object)['pathwayid' => $pathway, 'name' => 'S']);
+        $stage = $DB->insert_record('local_trainingpathways_stages', (object)['pathwayid' => $pathway, 'name' => 'S']);
         $coursetask = $DB->insert_record(
-            'local_tp_tasks',
+            'local_trainingpathways_tasks',
             (object)['stageid' => $stage, 'name' => 'Course',
                 'tasktype' => 'course', 'courseid' => $courseid, 'required' => 1]
         );
         $manual = $DB->insert_record(
-            'local_tp_tasks',
+            'local_trainingpathways_tasks',
             (object)['stageid' => $stage, 'name' => 'Read',
                 'tasktype' => 'task', 'required' => 1]
         );
         return [$pathway, $coursetask, $manual];
     }
 
-    /** Task fields posted as name[stage_task] are grouped per stage in task order. */
+    /**
+     * Task fields posted as name[stage_task] are grouped per stage in task order.
+     */
     public function test_group_tasks(): void {
         global $CFG;
         require_once($CFG->dirroot . '/local/trainingpathways/lib.php');
@@ -68,13 +74,18 @@ final class regression_test extends \advanced_testcase {
         $this->assertSame([], local_trainingpathways_group_tasks([]));
     }
 
-    /** Stage records are keyed by id regardless of the physical column order of the table. */
+    /**
+     * Stage records are keyed by id regardless of the physical column order of the table.
+     */
     public function test_structure_keyed_by_id(): void {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/local/trainingpathways/lib.php');
         $this->resetAfterTest();
         [$pathway] = $this->pathway((int)$this->getDataGenerator()->create_course()->id);
-        $DB->insert_record('local_tp_stages', (object)['pathwayid' => $pathway, 'name' => 'Second', 'sortorder' => 1]);
+        $DB->insert_record(
+            'local_trainingpathways_stages',
+            (object)['pathwayid' => $pathway, 'name' => 'Second', 'sortorder' => 1]
+        );
         $stages = local_trainingpathways_get_pathway_structure($pathway);
         $this->assertCount(2, $stages);
         foreach ($stages as $id => $stage) {
@@ -82,7 +93,9 @@ final class regression_test extends \advanced_testcase {
         }
     }
 
-    /** A course completed before allocation counts straight away. */
+    /**
+     * A course completed before allocation counts straight away.
+     */
     public function test_allocate_backfills_prior_completion(): void {
         global $DB, $CFG;
         require_once($CFG->libdir . '/completionlib.php');
@@ -99,15 +112,19 @@ final class regression_test extends \advanced_testcase {
         $this->assertSame(
             'complete',
             $DB->get_field(
-                'local_tp_progress',
+                'local_trainingpathways_progress',
                 'status',
                 ['assignmentid' => $assignmentid, 'taskid' => $coursetask]
             )
         );
-        $this->assertFalse($DB->record_exists('local_tp_progress', ['assignmentid' => $assignmentid, 'taskid' => $manual]));
+        $this->assertFalse(
+            $DB->record_exists('local_trainingpathways_progress', ['assignmentid' => $assignmentid, 'taskid' => $manual])
+        );
     }
 
-    /** A refused change rolls back cleanly and reports a real string. */
+    /**
+     * A refused change rolls back cleanly and reports a real string.
+     */
     public function test_mark_refusal_rolls_back(): void {
         global $DB;
         $this->resetAfterTest();
@@ -126,14 +143,16 @@ final class regression_test extends \advanced_testcase {
         }
         // The aborted transaction must not poison later writes.
         $DB->insert_record(
-            'local_tp_pathways',
+            'local_trainingpathways_pathways',
             (object)['name' => 'After', 'timecreated' => time(),
                 'timemodified' => time()]
         );
-        $this->assertTrue($DB->record_exists('local_tp_pathways', ['name' => 'After']));
+        $this->assertTrue($DB->record_exists('local_trainingpathways_pathways', ['name' => 'After']));
     }
 
-    /** Personal data is declared, exported and deleted. */
+    /**
+     * Personal data is declared, exported and deleted.
+     */
     public function test_privacy_export_and_delete(): void {
         global $DB;
         $this->resetAfterTest();
@@ -154,8 +173,8 @@ final class regression_test extends \advanced_testcase {
         $this->assertCount(1, $data->assignments);
 
         privacy\provider::delete_data_for_user($approved);
-        $this->assertFalse($DB->record_exists('local_tp_assignments', ['userid' => $user->id]));
-        $this->assertFalse($DB->record_exists('local_tp_progress', ['userid' => $user->id]));
+        $this->assertFalse($DB->record_exists('local_trainingpathways_assignments', ['userid' => $user->id]));
+        $this->assertFalse($DB->record_exists('local_trainingpathways_progress', ['userid' => $user->id]));
         // The admin who created and assigned the pathway still has data.
         $this->assertCount(1, privacy\provider::get_contexts_for_userid((int)get_admin()->id));
     }

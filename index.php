@@ -19,7 +19,7 @@
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../config.php');
@@ -34,8 +34,10 @@ $PAGE->set_pagelayout('standard');
 
 if (has_capability('local/trainingpathways:manage', $context)) {
     redirect(new moodle_url('/local/trainingpathways/manage.php'));
-} elseif (has_capability('local/trainingpathways:viewall', $context) ||
-        \local_trainingpathways\local\audience::current(0)->oversees()) {
+} else if (
+    has_capability('local/trainingpathways:viewall', $context) ||
+        \local_trainingpathways\local\audience::current(0)->oversees()
+) {
     redirect(new moodle_url('/local/trainingpathways/dashboard.php'));
 } else {
     redirect(new moodle_url('/local/trainingpathways/view.php'));

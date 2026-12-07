@@ -5,10 +5,16 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_trainingpathways;
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Read-only, per-learner stage release dates. All enabled conditions must hold.
@@ -31,8 +37,13 @@ final class stage_release {
      * @param int|null $now Clock for deterministic tests.
      * @return array Plain text explanations.
      */
-    public static function blockers(\stdClass $rule, int $userid, int $courseid,
-            array $prior, ?int $now = null): array {
+    public static function blockers(
+        \stdClass $rule,
+        int $userid,
+        int $courseid,
+        array $prior,
+        ?int $now = null
+    ): array {
         global $DB;
         $now = $now ?? time();
         $reasons = [];
@@ -43,7 +54,7 @@ final class stage_release {
             switch ($rule->delayfrom) {
                 case 'allocation':
                     $anchor = $DB->get_field_sql(
-                        "SELECT MIN(timeassigned) FROM {local_tp_assignments}
+                        "SELECT MIN(timeassigned) FROM {local_trainingpathways_assignments}
                           WHERE pathwayid = ? AND userid = ? AND status = 'active'",
                         [$rule->pathwayid, $userid]
                     );

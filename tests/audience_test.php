@@ -23,14 +23,15 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/cohort/lib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\local\audience::class)]
 /**
  * Client and team audiences.
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers \local_trainingpathways\local\audience
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_trainingpathways\local\audience::class)]
 final class audience_test extends \advanced_testcase {
     /**
      * Reset caches between tests.
@@ -72,8 +73,10 @@ final class audience_test extends \advanced_testcase {
         $this->assertTrue(audience::can_view_user((int)$report->id));
         $this->assertFalse(audience::can_view_user((int)$other->id));
         [$sql, $params] = $audience->user_condition('u.id');
-        $this->assertEquals([$report->id],
-            $DB->get_fieldset_sql("SELECT u.id FROM {user} u WHERE $sql", $params));
+        $this->assertEquals(
+            [$report->id],
+            $DB->get_fieldset_sql("SELECT u.id FROM {user} u WHERE $sql", $params)
+        );
 
         // Sign-off: the capability alone is not enough for someone outside the team.
         $role = create_role('Supervisor', 'tpsupervisor', '');
@@ -81,17 +84,20 @@ final class audience_test extends \advanced_testcase {
         assign_capability('local/trainingpathways:assign', CAP_ALLOW, $role, \context_system::instance()->id);
         role_assign($role, $manager->id, \context_system::instance()->id);
         $this->setAdminUser();
-        $pathway = $DB->insert_record('local_tp_pathways', (object)['name' => 'Induction', 'status' => 'active',
+        $pathway = $DB->insert_record('local_trainingpathways_pathways', (object)['name' => 'Induction', 'status' => 'active',
             'colour' => 'blue', 'clientid' => 0, 'timecreated' => time(), 'timemodified' => time()]);
-        $stage = $DB->insert_record('local_tp_stages', (object)['pathwayid' => $pathway, 'name' => 'Week 1',
+        $stage = $DB->insert_record('local_trainingpathways_stages', (object)['pathwayid' => $pathway, 'name' => 'Week 1',
             'sortorder' => 0, 'timecreated' => time()]);
-        $task = $DB->insert_record('local_tp_tasks', (object)['stageid' => $stage, 'name' => 'Supervisor check',
+        $task = $DB->insert_record('local_trainingpathways_tasks', (object)['stageid' => $stage, 'name' => 'Supervisor check',
             'tasktype' => 'signoff', 'required' => 1, 'sortorder' => 0, 'timecreated' => time()]);
         $mine = progress_service::allocate((int)$pathway, (int)$report->id, null);
         $theirs = progress_service::allocate((int)$pathway, (int)$other->id, null);
         $this->setUser($manager);
         progress_service::mark($mine, (int)$task, 'complete');
-        $this->assertEquals($manager->id, $DB->get_field('local_tp_progress', 'signedoffby', ['assignmentid' => $mine]));
+        $this->assertEquals(
+            $manager->id,
+            $DB->get_field('local_trainingpathways_progress', 'signedoffby', ['assignmentid' => $mine])
+        );
         $this->expectException(\moodle_exception::class);
         progress_service::mark($theirs, (int)$task, 'complete');
     }
@@ -113,14 +119,16 @@ final class audience_test extends \advanced_testcase {
         $this->assertFalse(audience::pathway_fits_user($acme, (int)$outsider->id));
 
         $this->setAdminUser();
-        $shared = $DB->insert_record('local_tp_pathways', (object)['name' => 'Shared', 'status' => 'active',
+        $shared = $DB->insert_record('local_trainingpathways_pathways', (object)['name' => 'Shared', 'status' => 'active',
             'colour' => 'blue', 'clientid' => 0, 'timecreated' => time(), 'timemodified' => time()]);
-        $own = $DB->insert_record('local_tp_pathways', (object)['name' => 'Acme only', 'status' => 'active',
+        $own = $DB->insert_record('local_trainingpathways_pathways', (object)['name' => 'Acme only', 'status' => 'active',
             'colour' => 'blue', 'clientid' => $acme, 'timecreated' => time(), 'timemodified' => time()]);
         $audience = audience::current($acme);
         [$sql, $params] = $audience->pathway_condition('p');
-        $this->assertEqualsCanonicalizing([$shared, $own],
-            $DB->get_fieldset_sql("SELECT p.id FROM {local_tp_pathways} p WHERE $sql", $params));
+        $this->assertEqualsCanonicalizing(
+            [$shared, $own],
+            $DB->get_fieldset_sql("SELECT p.id FROM {local_trainingpathways_pathways} p WHERE $sql", $params)
+        );
         [$sql, $params] = $audience->user_condition('u.id');
         $this->assertEquals([$learner->id], $DB->get_fieldset_sql("SELECT u.id FROM {user} u WHERE $sql", $params));
         // The filter narrows lists only.

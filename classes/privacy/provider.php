@@ -29,13 +29,12 @@ use core_privacy\local\request\writer;
  *
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\plugin\provider,
-        \core_privacy\local\request\core_userlist_provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describe stored personal data.
      *
@@ -44,37 +43,37 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
-            'local_tp_assignments',
+            'local_trainingpathways_assignments',
             [
-                'pathwayid' => 'privacy:metadata:local_tp_assignments:pathwayid',
-                'userid' => 'privacy:metadata:local_tp_assignments:userid',
-                'assignedby' => 'privacy:metadata:local_tp_assignments:assignedby',
-                'timeassigned' => 'privacy:metadata:local_tp_assignments:timeassigned',
-                'targetdate' => 'privacy:metadata:local_tp_assignments:targetdate',
-                'status' => 'privacy:metadata:local_tp_assignments:status',
+                'pathwayid' => 'privacy:metadata:local_trainingpathways_assignments:pathwayid',
+                'userid' => 'privacy:metadata:local_trainingpathways_assignments:userid',
+                'assignedby' => 'privacy:metadata:local_trainingpathways_assignments:assignedby',
+                'timeassigned' => 'privacy:metadata:local_trainingpathways_assignments:timeassigned',
+                'targetdate' => 'privacy:metadata:local_trainingpathways_assignments:targetdate',
+                'status' => 'privacy:metadata:local_trainingpathways_assignments:status',
                 'timemodified' => 'privacy:metadata:timemodified',
             ],
-            'privacy:metadata:local_tp_assignments'
+            'privacy:metadata:local_trainingpathways_assignments'
         );
         $collection->add_database_table(
-            'local_tp_progress',
+            'local_trainingpathways_progress',
             [
-                'assignmentid' => 'privacy:metadata:local_tp_progress:assignmentid',
-                'taskid' => 'privacy:metadata:local_tp_progress:taskid',
-                'userid' => 'privacy:metadata:local_tp_progress:userid',
-                'status' => 'privacy:metadata:local_tp_progress:status',
-                'signedoffby' => 'privacy:metadata:local_tp_progress:signedoffby',
-                'notes' => 'privacy:metadata:local_tp_progress:notes',
+                'assignmentid' => 'privacy:metadata:local_trainingpathways_progress:assignmentid',
+                'taskid' => 'privacy:metadata:local_trainingpathways_progress:taskid',
+                'userid' => 'privacy:metadata:local_trainingpathways_progress:userid',
+                'status' => 'privacy:metadata:local_trainingpathways_progress:status',
+                'signedoffby' => 'privacy:metadata:local_trainingpathways_progress:signedoffby',
+                'notes' => 'privacy:metadata:local_trainingpathways_progress:notes',
                 'timemodified' => 'privacy:metadata:timemodified',
             ],
-            'privacy:metadata:local_tp_progress'
+            'privacy:metadata:local_trainingpathways_progress'
         );
         $collection->add_database_table(
-            'local_tp_pathways',
+            'local_trainingpathways_pathways',
             [
-                'createdby' => 'privacy:metadata:local_tp_pathways:createdby',
+                'createdby' => 'privacy:metadata:local_trainingpathways_pathways:createdby',
             ],
-            'privacy:metadata:local_tp_pathways'
+            'privacy:metadata:local_trainingpathways_pathways'
         );
         return $collection;
     }
@@ -87,11 +86,11 @@ class provider implements
      */
     private static function has_data(int $userid): bool {
         global $DB;
-        return $DB->record_exists('local_tp_assignments', ['userid' => $userid]) ||
-            $DB->record_exists('local_tp_assignments', ['assignedby' => $userid]) ||
-            $DB->record_exists('local_tp_progress', ['userid' => $userid]) ||
-            $DB->record_exists('local_tp_progress', ['signedoffby' => $userid]) ||
-            $DB->record_exists('local_tp_pathways', ['createdby' => $userid]);
+        return $DB->record_exists('local_trainingpathways_assignments', ['userid' => $userid]) ||
+            $DB->record_exists('local_trainingpathways_assignments', ['assignedby' => $userid]) ||
+            $DB->record_exists('local_trainingpathways_progress', ['userid' => $userid]) ||
+            $DB->record_exists('local_trainingpathways_progress', ['signedoffby' => $userid]) ||
+            $DB->record_exists('local_trainingpathways_pathways', ['createdby' => $userid]);
     }
 
     /**
@@ -117,11 +116,19 @@ class provider implements
         if ($userlist->get_context()->contextlevel != CONTEXT_SYSTEM) {
             return;
         }
-        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_tp_assignments}', []);
-        $userlist->add_from_sql('assignedby', 'SELECT assignedby FROM {local_tp_assignments} WHERE assignedby > 0', []);
-        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_tp_progress}', []);
-        $userlist->add_from_sql('signedoffby', 'SELECT signedoffby FROM {local_tp_progress} WHERE signedoffby > 0', []);
-        $userlist->add_from_sql('createdby', 'SELECT createdby FROM {local_tp_pathways} WHERE createdby > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_trainingpathways_assignments}', []);
+        $userlist->add_from_sql(
+            'assignedby',
+            'SELECT assignedby FROM {local_trainingpathways_assignments} WHERE assignedby > 0',
+            []
+        );
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_trainingpathways_progress}', []);
+        $userlist->add_from_sql(
+            'signedoffby',
+            'SELECT signedoffby FROM {local_trainingpathways_progress} WHERE signedoffby > 0',
+            []
+        );
+        $userlist->add_from_sql('createdby', 'SELECT createdby FROM {local_trainingpathways_pathways} WHERE createdby > 0', []);
     }
 
     /**
@@ -139,8 +146,8 @@ class provider implements
             $subcontext = [get_string('pluginname', 'local_trainingpathways')];
             $assignments = $DB->get_records_sql(
                 "SELECT a.*, p.name AS pathwayname
-                                                       FROM {local_tp_assignments} a
-                                                  LEFT JOIN {local_tp_pathways} p ON p.id = a.pathwayid
+                                                       FROM {local_trainingpathways_assignments} a
+                                                  LEFT JOIN {local_trainingpathways_pathways} p ON p.id = a.pathwayid
                                                       WHERE a.userid = ?
                                                    ORDER BY a.timeassigned",
                 [$userid]
@@ -149,8 +156,8 @@ class provider implements
             foreach ($assignments as $a) {
                 $progress = $DB->get_records_sql(
                     "SELECT pr.*, t.name AS taskname
-                                                        FROM {local_tp_progress} pr
-                                                   LEFT JOIN {local_tp_tasks} t ON t.id = pr.taskid
+                                                        FROM {local_trainingpathways_progress} pr
+                                                   LEFT JOIN {local_trainingpathways_tasks} t ON t.id = pr.taskid
                                                        WHERE pr.assignmentid = ? AND pr.userid = ?",
                     [$a->id, $userid]
                 );
@@ -180,11 +187,11 @@ class provider implements
                 writer::with_context($context)->export_data($subcontext, (object)['assignments' => $export]);
             }
             $authored = [
-                'assignedbyme' => $DB->count_records('local_tp_assignments', ['assignedby' => $userid]),
-                'signedoffbyme' => $DB->count_records('local_tp_progress', ['signedoffby' => $userid]),
+                'assignedbyme' => $DB->count_records('local_trainingpathways_assignments', ['assignedby' => $userid]),
+                'signedoffbyme' => $DB->count_records('local_trainingpathways_progress', ['signedoffby' => $userid]),
                 'pathwayscreated' => array_values(
                     $DB->get_fieldset_select(
-                        'local_tp_pathways',
+                        'local_trainingpathways_pathways',
                         'name',
                         'createdby = ?',
                         [$userid]
@@ -213,9 +220,9 @@ class provider implements
         if ($context->contextlevel != CONTEXT_SYSTEM) {
             return;
         }
-        $DB->delete_records('local_tp_progress');
-        $DB->delete_records('local_tp_assignments');
-        $DB->set_field('local_tp_pathways', 'createdby', 0);
+        $DB->delete_records('local_trainingpathways_progress');
+        $DB->delete_records('local_trainingpathways_assignments');
+        $DB->set_field('local_trainingpathways_pathways', 'createdby', 0);
     }
 
     /**
@@ -254,10 +261,10 @@ class provider implements
             return;
         }
         [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-        $DB->delete_records_select('local_tp_progress', "userid {$insql}", $params);
-        $DB->delete_records_select('local_tp_assignments', "userid {$insql}", $params);
-        $DB->set_field_select('local_tp_assignments', 'assignedby', 0, "assignedby {$insql}", $params);
-        $DB->set_field_select('local_tp_progress', 'signedoffby', null, "signedoffby {$insql}", $params);
-        $DB->set_field_select('local_tp_pathways', 'createdby', 0, "createdby {$insql}", $params);
+        $DB->delete_records_select('local_trainingpathways_progress', "userid {$insql}", $params);
+        $DB->delete_records_select('local_trainingpathways_assignments', "userid {$insql}", $params);
+        $DB->set_field_select('local_trainingpathways_assignments', 'assignedby', 0, "assignedby {$insql}", $params);
+        $DB->set_field_select('local_trainingpathways_progress', 'signedoffby', null, "signedoffby {$insql}", $params);
+        $DB->set_field_select('local_trainingpathways_pathways', 'createdby', 0, "createdby {$insql}", $params);
     }
 }

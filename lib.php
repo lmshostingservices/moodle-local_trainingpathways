@@ -14,14 +14,13 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Extend Moodle navigation with Training Pathways links.
  * @package    local_trainingpathways
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 /**
  * Apply sequential course restrictions to browser and validated external requests.
  *
@@ -32,8 +31,13 @@ defined('MOODLE_INTERNAL') || die();
  * @param bool $preventredirect Redirect flag.
  * @return void
  */
-function local_trainingpathways_after_require_login($courseorid, $autologinguest, $cm,
-        $setwantsurltome, $preventredirect): void {
+function local_trainingpathways_after_require_login(
+    $courseorid,
+    $autologinguest,
+    $cm,
+    $setwantsurltome,
+    $preventredirect
+): void {
     global $USER;
     $courseid = is_object($courseorid) ? (int)$courseorid->id : (int)$courseorid;
     if ($cm && !empty($cm->course)) {
@@ -42,6 +46,12 @@ function local_trainingpathways_after_require_login($courseorid, $autologinguest
     \local_trainingpathways\sequence_service::require_access((int)$USER->id, $courseid);
 }
 
+/**
+ * Adds the Training Pathways links to the navigation.
+ *
+ * @param global_navigation $nav Navigation tree.
+ * @return void
+ */
 function local_trainingpathways_extend_navigation(global_navigation $nav) {
     if (!isloggedin() || isguestuser()) {
         return;
@@ -58,8 +68,10 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             'trainingpathways_manage',
             new pix_icon('i/competencies', '')
         );
-    } elseif (has_capability('local/trainingpathways:viewall', $context) ||
-            \local_trainingpathways\local\audience::current(0)->oversees()) {
+    } else if (
+        has_capability('local/trainingpathways:viewall', $context) ||
+            \local_trainingpathways\local\audience::current(0)->oversees()
+    ) {
         $nav->add(
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'dashboard.php',
@@ -68,7 +80,7 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
             'trainingpathways_dashboard',
             new pix_icon('i/competencies', '')
         );
-    } elseif (has_capability('local/trainingpathways:view', $context)) {
+    } else if (has_capability('local/trainingpathways:view', $context)) {
         $nav->add(
             get_string('trainingpathways', 'local_trainingpathways'),
             $base . 'view.php',
@@ -82,13 +94,16 @@ function local_trainingpathways_extend_navigation(global_navigation $nav) {
 
 /**
  * Return all active assignments for a user, with pathway and stage data.
+ *
+ * @param int $userid User id.
+ * @return array
  */
 function local_trainingpathways_get_user_assignments(int $userid): array {
     global $DB;
     return $DB->get_records_sql(
         "SELECT a.*, p.name AS pathwayname, p.colour AS pathwaycolour
-           FROM {local_tp_assignments} a
-           JOIN {local_tp_pathways} p ON p.id = a.pathwayid
+           FROM {local_trainingpathways_assignments} a
+           JOIN {local_trainingpathways_pathways} p ON p.id = a.pathwayid
           WHERE a.userid = :userid AND a.status = 'active'
           ORDER BY a.timeassigned DESC",
         ['userid' => $userid]
@@ -97,6 +112,9 @@ function local_trainingpathways_get_user_assignments(int $userid): array {
 
 /**
  * Calculate overall % progress for an assignment.
+ *
+ * @param int $assignmentid Assignment id.
+ * @return array
  */
 function local_trainingpathways_assignment_progress(int $assignmentid): array {
     global $DB;
@@ -104,9 +122,9 @@ function local_trainingpathways_assignment_progress(int $assignmentid): array {
     // Required requirements alone determine completion; optional learning is not a blocker.
     $total = (int)$DB->count_records_sql(
         "SELECT COUNT(t.id)
-           FROM {local_tp_tasks} t
-           JOIN {local_tp_stages} s ON s.id = t.stageid
-           JOIN {local_tp_assignments} a ON a.pathwayid = s.pathwayid
+           FROM {local_trainingpathways_tasks} t
+           JOIN {local_trainingpathways_stages} s ON s.id = t.stageid
+           JOIN {local_trainingpathways_assignments} a ON a.pathwayid = s.pathwayid
           WHERE a.id = :aid AND t.required = 1",
         ['aid' => $assignmentid]
     );
@@ -117,10 +135,10 @@ function local_trainingpathways_assignment_progress(int $assignmentid): array {
 
     $complete = (int)$DB->count_records_sql(
         "SELECT COUNT(DISTINCT t.id)
-           FROM {local_tp_progress} p
-           JOIN {local_tp_assignments} a ON a.id = p.assignmentid
-           JOIN {local_tp_tasks} t ON t.id = p.taskid
-           JOIN {local_tp_stages} s ON s.id = t.stageid AND s.pathwayid = a.pathwayid
+           FROM {local_trainingpathways_progress} p
+           JOIN {local_trainingpathways_assignments} a ON a.id = p.assignmentid
+           JOIN {local_trainingpathways_tasks} t ON t.id = p.taskid
+           JOIN {local_trainingpathways_stages} s ON s.id = t.stageid AND s.pathwayid = a.pathwayid
           WHERE p.assignmentid = :aid AND p.userid = a.userid
             AND t.required = 1 AND p.status = 'complete'",
         ['aid' => $assignmentid]
@@ -128,25 +146,28 @@ function local_trainingpathways_assignment_progress(int $assignmentid): array {
 
     return [
         'total'   => $total,
-        'complete'=> $complete,
+        'complete' => $complete,
         'percent' => (int)round(($complete / $total) * 100),
     ];
 }
 
 /**
  * Load all stages + tasks for a pathway, keyed by stage id.
+ *
+ * @param int $pathwayid Pathway id.
+ * @return array
  */
 function local_trainingpathways_get_pathway_structure(int $pathwayid): array {
     global $DB;
 
     $stages = $DB->get_records(
-        'local_tp_stages',
+        'local_trainingpathways_stages',
         ['pathwayid' => $pathwayid],
         'sortorder ASC, id ASC',
         'id, pathwayid, name, description, sortorder, timecreated, releaseat, delaydays, delayfrom'
     );
     foreach ($stages as &$stage) {
-        $stage->tasks = $DB->get_records('local_tp_tasks', ['stageid' => $stage->id], 'sortorder ASC, id ASC');
+        $stage->tasks = $DB->get_records('local_trainingpathways_tasks', ['stageid' => $stage->id], 'sortorder ASC, id ASC');
     }
     unset($stage);
     return $stages;
@@ -154,10 +175,13 @@ function local_trainingpathways_get_pathway_structure(int $pathwayid): array {
 
 /**
  * Load progress map for an assignment: taskid => progress record.
+ *
+ * @param int $assignmentid Assignment id.
+ * @return array
  */
 function local_trainingpathways_get_progress_map(int $assignmentid): array {
     global $DB;
-    $rows = $DB->get_records('local_tp_progress', ['assignmentid' => $assignmentid]);
+    $rows = $DB->get_records('local_trainingpathways_progress', ['assignmentid' => $assignmentid]);
     $map = [];
     foreach ($rows as $r) {
         $map[$r->taskid] = $r;
@@ -168,8 +192,12 @@ function local_trainingpathways_get_progress_map(int $assignmentid): array {
 /**
  * Determine the display status of a stage given task progress.
  * Returns: 'complete' | 'inprogress' | 'notstarted'
+ *
+ * @param array $tasks Tasks in the stage.
+ * @param array $progressmap Task id => progress record.
+ * @return string
  */
-function local_trainingpathways_stage_status(array $tasks, array $progressMap): string {
+function local_trainingpathways_stage_status(array $tasks, array $progressmap): string {
     $tasks = array_filter(
         $tasks,
         static function ($task) {
@@ -183,10 +211,10 @@ function local_trainingpathways_stage_status(array $tasks, array $progressMap): 
     $complete = 0;
     $started  = 0;
     foreach ($tasks as $t) {
-        $p = $progressMap[$t->id] ?? null;
+        $p = $progressmap[$t->id] ?? null;
         if ($p && $p->status === 'complete') {
             $complete++;
-        } elseif ($p && $p->status === 'inprogress') {
+        } else if ($p && $p->status === 'inprogress') {
             $started++;
         }
     }
@@ -201,6 +229,9 @@ function local_trainingpathways_stage_status(array $tasks, array $progressMap): 
 
 /**
  * Colour CSS class map.
+ *
+ * @param string $colour Pathway colour name.
+ * @return string
  */
 function local_trainingpathways_colour_class(string $colour): string {
     $map = [
@@ -217,6 +248,9 @@ function local_trainingpathways_colour_class(string $colour): string {
 
 /**
  * Task type icon HTML (text-based, no image dependencies).
+ *
+ * @param string $tasktype Task type.
+ * @return string
  */
 function local_trainingpathways_task_icon(string $tasktype): string {
     $icons = [
@@ -232,28 +266,30 @@ function local_trainingpathways_task_icon(string $tasktype): string {
 
 /**
  * Render the standard plugin header/nav tabs.
+ *
+ * @param string $activetab Tab to show as active.
  */
 function local_trainingpathways_render_header(string $activetab = 'view'): void {
     global $OUTPUT;
     $context = context_system::instance();
-    $canManage  = has_capability('local/trainingpathways:manage',  $context);
-    $canViewAll = has_capability('local/trainingpathways:viewall', $context);
+    $canmanage  = has_capability('local/trainingpathways:manage', $context);
+    $canviewall = has_capability('local/trainingpathways:viewall', $context);
 
     echo '<div class="tp-nav-tabs mb-4" style="border-bottom:2px solid #dee2e6;display:flex;gap:0;flex-wrap:wrap">';
 
     $tabs = [];
     if (has_capability('local/trainingpathways:view', $context)) {
-        $tabs[] = ['key'=>'view',      'url'=>'view.php',      'label'=>'&#127775; My Pathway'];
+        $tabs[] = ['key' => 'view', 'url' => 'view.php', 'label' => '&#127775; My Pathway'];
     }
-    $oversees = $canViewAll || \local_trainingpathways\local\audience::current(0)->oversees();
-    if ($oversees || $canManage) {
-        $tabs[] = ['key'=>'dashboard', 'url'=>'dashboard.php', 'label'=>'&#128202; Team Dashboard'];
+    $oversees = $canviewall || \local_trainingpathways\local\audience::current(0)->oversees();
+    if ($oversees || $canmanage) {
+        $tabs[] = ['key' => 'dashboard', 'url' => 'dashboard.php', 'label' => '&#128202; Team Dashboard'];
     }
-    if ($canManage) {
-        $tabs[] = ['key'=>'manage',    'url'=>'manage.php',    'label'=>'&#9881; Manage Pathways'];
+    if ($canmanage) {
+        $tabs[] = ['key' => 'manage', 'url' => 'manage.php', 'label' => '&#9881; Manage Pathways'];
     }
-    if ($canManage || ($oversees && has_capability('local/trainingpathways:assign', $context))) {
-        $tabs[] = ['key'=>'assign',    'url'=>'assign.php',    'label'=>'&#128100; Assign'];
+    if ($canmanage || ($oversees && has_capability('local/trainingpathways:assign', $context))) {
+        $tabs[] = ['key' => 'assign', 'url' => 'assign.php', 'label' => '&#128100; Assign'];
     }
 
     foreach ($tabs as $tab) {
