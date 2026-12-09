@@ -42,7 +42,13 @@ $posttaskreqs    = local_trainingpathways_group_tasks(optional_param_array('task
 
 $pathwayid = optional_param('id', 0, PARAM_INT);
 if ($pathwayid && $DB->record_exists('local_trainingpathways_assignments', ['pathwayid' => $pathwayid])) {
-    throw new moodle_exception('allocatedpathwaylocked', 'local_trainingpathways');
+    // A pathway with learner history is locked: go back to the list with an explanation instead of an error page.
+    redirect(
+        new moodle_url('/local/trainingpathways/manage.php'),
+        get_string('allocatedpathwaylocked', 'local_trainingpathways'),
+        null,
+        \core\output\notification::NOTIFY_WARNING
+    );
 }
 
 $PAGE->set_context($context);
