@@ -210,7 +210,7 @@ if (empty($pathways)) {
         echo ' ';
 
         if ($showarchive) {
-            echo ' <span class="tp-archived-badge">Archived</span> ';
+            echo ' <span class="tp-archived-badge">' . get_string('status_archived', 'local_trainingpathways') . '</span> ';
         }
         echo ' </div> ';
 

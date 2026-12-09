@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2] - 2026-12-09
+
+### Fixed
+- Choosing Edit on a pathway that already has learner history now goes back to Manage Pathways with a short
+  explanation, instead of showing an error page. Such pathways stay locked so learners' obligations don't change;
+  archive the pathway and create a new one to change it.
+- The "Archived" badge on Manage Pathways now uses the language pack, so it can be translated.
+
 ## [1.1.1] - 2026-12-07
 
 Code-quality release: passes Moodle's plugin checks (coding style, documentation comments, stylesheet, JavaScript).
