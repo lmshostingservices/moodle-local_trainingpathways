@@ -1,0 +1,135 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/assign
+
+    Assign Pathways page.
+
+    Example context (json):
+    {"tabs": "", "clientfilter": "", "scopenote": "", "help": {"title": "How", "intro": "Intro", "steps": []}, "notice": "", "actionurl": "#", "sesskey": "abc", "pathways": [{"id": 1, "name": "Induction", "client": "", "selected": true, "filtered": false}], "users": [{"id": 3, "fullname": "Sam Lee", "email": "sam@example.com"}], "hasassignments": true, "assignmentcount": 1, "assignments": [{"fullname": "Sam Lee", "email": "sam@example.com", "pathwayname": "Induction", "colour": "blue", "assigned": "1 December 2026", "target": "", "overdue": false, "percent": 40, "viewurl": "#", "revokeurl": "#"}]}
+}}
+{{{tabs}}}
+<div class="container-fluid tp-page tp-page-medium">
+    <h2 class="tp-page-title">{{#str}} page_assign, local_trainingpathways {{/str}}</h2>
+    <div class="tp-page-subtitle">{{#str}} assign_subtitle, local_trainingpathways {{/str}}</div>
+    {{{clientfilter}}}
+    {{#scopenote}}<p class="text-muted">{{scopenote}}</p>{{/scopenote}}
+    {{#help}}{{> local_trainingpathways/help_box }}{{/help}}
+    {{#notice}}<div class="alert alert-warning">{{notice}}</div>{{/notice}}
+
+    <div class="tp-panel mb-4">
+        <h3 class="tp-panel-title">{{#str}} assign_submit, local_trainingpathways {{/str}}</h3>
+        <form method="post" action="{{actionurl}}" id="tp-assign-form">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="tp-assign-pathway" class="tp-label">{{#str}} select_pathway, local_trainingpathways {{/str}} <span class="text-danger">*</span></label>
+                    <select name="pathwayid" id="tp-assign-pathway" class="form-control custom-select form-select" required>
+                        <option value="">{{#str}} select_pathway_choose, local_trainingpathways {{/str}}</option>
+                        {{#pathways}}
+                        <option value="{{id}}"{{#selected}} selected{{/selected}}>{{{name}}}{{#client}} [{{{client}}}]{{/client}}</option>
+                        {{/pathways}}
+                    </select>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label for="tp-emp-search" class="tp-label">{{#str}} select_users, local_trainingpathways {{/str}} <span class="text-danger">*</span></label>
+                    <input type="text" id="tp-emp-search" class="form-control form-control-sm mb-1" autocomplete="off"
+                        placeholder="{{#str}} search_employees, local_trainingpathways {{/str}}">
+                    <div id="tp-emp-list" class="tp-emp-list">
+                        {{#users}}
+                        <label class="tp-emp-item">
+                            <input type="checkbox" name="userids[]" value="{{id}}">
+                            <span class="tp-emp-label"><span class="tp-emp-name">{{fullname}}</span> <span class="tp-emp-email">{{email}}</span></span>
+                        </label>
+                        {{/users}}
+                        <div id="tp-emp-noresult" class="tp-emp-noresult" hidden>{{#str}} no_employees_match, local_trainingpathways {{/str}}</div>
+                    </div>
+                    <div class="tp-emp-tools">
+                        <small id="tp-emp-count" aria-live="polite">{{#str}} employees_selected, local_trainingpathways, 0 {{/str}}</small>
+                        <span>
+                            <a href="#" id="tp-emp-selectall">{{#str}} select_visible, local_trainingpathways {{/str}}</a>
+                            &middot;
+                            <a href="#" id="tp-emp-clearall">{{#str}} clear, local_trainingpathways {{/str}}</a>
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="tp-assign-target" class="tp-label">{{#str}} target_date, local_trainingpathways {{/str}}</label>
+                    <input type="date" name="targetdate" id="tp-assign-target" class="form-control">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}} assign_submit, local_trainingpathways {{/str}}</button>
+        </form>
+    </div>
+
+    <div class="tp-section-head">
+        <h3 class="tp-panel-title mb-0">{{#str}} current_assignments, local_trainingpathways {{/str}} <span class="tp-count">({{assignmentcount}})</span></h3>
+        <form method="get" action="{{actionurl}}" class="tp-inline-filter">
+            <label for="tp-assign-filter" class="small text-muted mb-0">{{#str}} filter_pathway, local_trainingpathways {{/str}}</label>
+            <select name="filter_pathway" id="tp-assign-filter" class="form-control form-control-sm custom-select form-select" data-tp-autosubmit>
+                <option value="0">{{#str}} filter_all, local_trainingpathways {{/str}}</option>
+                {{#pathways}}
+                <option value="{{id}}"{{#filtered}} selected{{/filtered}}>{{{name}}}</option>
+                {{/pathways}}
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-secondary">{{#str}} go, core {{/str}}</button></noscript>
+        </form>
+    </div>
+    {{^hasassignments}}
+    <div class="tp-empty-state"><div class="icon" aria-hidden="true">&#128100;</div><p>{{#str}} no_assignments_yet, local_trainingpathways {{/str}}</p></div>
+    {{/hasassignments}}
+    {{#hasassignments}}
+    <div class="table-responsive">
+        <table class="tp-team-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} col_employee, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_pathway, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_assigned, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_target, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_progress, local_trainingpathways {{/str}}</th>
+                    <th scope="col"><span class="sr-only visually-hidden">{{#str}} col_actions, local_trainingpathways {{/str}}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#assignments}}
+                <tr class="tp-colour-{{colour}}">
+                    <td><strong>{{fullname}}</strong><br><small class="text-muted">{{email}}</small></td>
+                    <td><span class="tp-pathway-dot" aria-hidden="true"></span> {{{pathwayname}}}</td>
+                    <td><small>{{assigned}}</small></td>
+                    <td>
+                        {{#overdue}}<span class="tp-overdue">&#9888; {{target}}</span>{{/overdue}}
+                        {{^overdue}}<small>{{#target}}{{target}}{{/target}}{{^target}}&mdash;{{/target}}</small>{{/overdue}}
+                    </td>
+                    <td>
+                        <div class="tp-mini-progress">
+                            <div class="tp-mini-bar-wrap"><div class="tp-mini-bar" style="width: {{percent}}%;"></div></div>
+                            <small>{{percent}}%</small>
+                        </div>
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{viewurl}}" class="tp-btn-sm" title="{{#str}} view_progress, local_trainingpathways {{/str}}">{{#str}} view, core {{/str}}</a>
+                        <a href="{{revokeurl}}" class="tp-btn-sm danger" data-tp-confirm="revoke_confirm"
+                            title="{{#str}} revoke_assignment_title, local_trainingpathways {{/str}}">{{#str}} revoke_assignment, local_trainingpathways {{/str}}</a>
+                    </td>
+                </tr>
+                {{/assignments}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasassignments}}
+</div>

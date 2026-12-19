@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/editor_task
+
+    One task row in the pathway editor. Also rendered with __si__/__ti__ placeholders as the prototype for new rows.
+
+    Example context (json):
+    {"si": "0", "ti": "1", "name": "Meet your buddy", "types": [{"value": "task", "label": "General Task", "selected": true}], "courses": [{"id": 2, "name": "WHS", "selected": false}], "showcourse": false, "showurl": false, "url": "", "required": true}
+}}
+<div class="tp-editor-task-row" data-region="tp-task">
+    <div class="tp-editor-task-top-row">
+        <span class="handle" aria-hidden="true">&#9776;</span>
+        <label class="sr-only visually-hidden" for="tp-tname-{{si}}-{{ti}}">{{#str}} task_name, local_trainingpathways {{/str}}</label>
+        <input type="text" id="tp-tname-{{si}}-{{ti}}" name="task_name[{{si}}_{{ti}}]" value="{{name}}" class="form-control form-control-sm tp-editor-grow"
+            placeholder="{{#str}} task_name, local_trainingpathways {{/str}}" required>
+        <button type="button" class="tp-btn-sm danger tp-btn-xs" data-action="tp-remove-task"
+            title="{{#str}} delete_task, local_trainingpathways {{/str}}" aria-label="{{#str}} delete_task, local_trainingpathways {{/str}}">&#215;</button>
+    </div>
+    <div class="tp-editor-task-bottom-row">
+        <label class="sr-only visually-hidden" for="tp-ttype-{{si}}-{{ti}}">{{#str}} task_type, local_trainingpathways {{/str}}</label>
+        <select id="tp-ttype-{{si}}-{{ti}}" name="task_type[{{si}}_{{ti}}]" class="form-control form-control-sm custom-select form-select tp-editor-type" data-action="tp-task-type">
+            {{#types}}
+            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/types}}
+        </select>
+        <label class="sr-only visually-hidden" for="tp-tcourse-{{si}}-{{ti}}">{{#str}} task_course, local_trainingpathways {{/str}}</label>
+        <select id="tp-tcourse-{{si}}-{{ti}}" name="task_course[{{si}}_{{ti}}]" class="form-control form-control-sm custom-select form-select tp-editor-grow" data-region="tp-task-course"{{^showcourse}} hidden{{/showcourse}}>
+            <option value="0">{{#str}} select_course_choose, local_trainingpathways {{/str}}</option>
+            {{#courses}}
+            <option value="{{id}}"{{#selected}} selected{{/selected}}>{{{name}}}</option>
+            {{/courses}}
+        </select>
+        <label class="sr-only visually-hidden" for="tp-turl-{{si}}-{{ti}}">{{#str}} task_url, local_trainingpathways {{/str}}</label>
+        <input type="url" id="tp-turl-{{si}}-{{ti}}" name="task_url[{{si}}_{{ti}}]" value="{{url}}" placeholder="https://..."
+            class="form-control form-control-sm tp-editor-grow" data-region="tp-task-url"{{^showurl}} hidden{{/showurl}}>
+        <label class="tp-editor-required">
+            <input type="checkbox" name="task_required[{{si}}_{{ti}}]" value="1"{{#required}} checked{{/required}}>
+            {{#str}} task_required_badge, local_trainingpathways {{/str}}
+        </label>
+    </div>
+</div>

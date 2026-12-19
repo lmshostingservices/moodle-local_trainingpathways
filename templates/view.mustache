@@ -1,0 +1,138 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/view
+
+    My Training Pathway page: timeline of stages and tasks.
+
+    Example context (json):
+    {"tabs": "", "viewingother": "", "dashboardurl": "#", "hasassignments": true, "switcher": [], "current": {"assignmentid": 5, "name": "Induction", "description": "", "colour": "blue", "assigned": "Assigned: 1 December 2026", "target": "", "overdue": false, "percent": 50, "tasksdone": "1/2 tasks", "revoked": false, "completed": false, "help": null, "hasstages": true, "actionurl": "#", "sesskey": "abc", "stages": [{"id": 1, "number": 1, "name": "Week 1", "description": "", "status": "inprogress", "iscomplete": false, "isinprogress": true, "statuslabel": "In Progress", "taskcount": "1/2 tasks complete", "hastasks": true, "tasks": [{"id": 7, "icon": "&#9745;", "name": "Meet your buddy", "description": "", "done": false, "required": true, "locked": false, "lockreasons": "", "courseurl": "", "resourceurl": "", "issignoff": false, "signedoff": false, "cansignoff": false, "awaitingsignoff": false, "cantoggle": true, "nextstatus": "complete"}]}]} }
+}}
+{{{tabs}}}
+{{#viewingother}}
+<div class="alert alert-info">{{viewingother}} &mdash; <a href="{{dashboardurl}}">{{#str}} back_to_dashboard, local_trainingpathways {{/str}}</a></div>
+{{/viewingother}}
+<div class="container-fluid tp-page tp-page-narrow">
+    {{^hasassignments}}
+    <div class="tp-empty-state"><div class="icon" aria-hidden="true">&#127775;</div><p>{{#str}} no_pathway_assigned, local_trainingpathways {{/str}}</p></div>
+    {{/hasassignments}}
+    {{#switcher.0}}
+    <div class="tp-switcher">
+        <span class="text-muted small">{{#str}} col_pathway, local_trainingpathways {{/str}}:</span>
+        {{#switcher}}
+        <a href="{{url}}" class="tp-switch tp-colour-{{colour}}{{#active}} active{{/active}}"{{#active}} aria-current="page"{{/active}}>
+            <span class="tp-pathway-dot" aria-hidden="true"></span> {{{name}}}{{#completed}} &#10003;{{/completed}}
+        </a>
+        {{/switcher}}
+    </div>
+    {{/switcher.0}}
+    {{#current}}
+    <div class="tp-panel tp-pathway-head tp-colour-{{colour}}" data-region="tp-pathway" data-assignmentid="{{assignmentid}}">
+        <div class="tp-pathway-head-stripe"></div>
+        <div class="tp-pathway-head-body">
+            <div class="tp-pathway-head-top">
+                <div>
+                    <h2 class="tp-pathway-title">{{{name}}}</h2>
+                    {{#description}}<p class="tp-pathway-desc">{{description}}</p>{{/description}}
+                </div>
+                <div class="tp-pathway-dates">
+                    <div>{{assigned}}</div>
+                    {{#target}}<div class="{{#overdue}}tp-overdue{{/overdue}}{{^overdue}}text-muted{{/overdue}}">{{#overdue}}&#9888; {{/overdue}}{{target}}</div>{{/target}}
+                </div>
+            </div>
+            <div class="tp-overall">
+                <div class="tp-overall-bar">
+                    <div class="tp-overall-labels">
+                        <span class="tp-overall-label">{{#str}} overall_progress, local_trainingpathways {{/str}}</span>
+                        <span class="tp-progress-count text-muted small">{{tasksdone}}</span>
+                    </div>
+                    <div class="tp-progress-wrap"><div class="tp-progress-bar" style="width: {{percent}}%;"></div></div>
+                </div>
+                <div class="tp-progress-percent">{{percent}}%</div>
+            </div>
+            {{#revoked}}<div class="alert alert-warning mt-3 mb-0">{{#str}} assignment_revoked_note, local_trainingpathways {{/str}}</div>{{/revoked}}
+            {{#completed}}<div class="tp-complete-note">&#10003; {{#str}} pathway_complete_note, local_trainingpathways {{/str}}</div>{{/completed}}
+        </div>
+    </div>
+    {{#help}}{{> local_trainingpathways/help_box }}{{/help}}
+    {{^hasstages}}
+    <div class="tp-empty-state"><p>{{#str}} no_stages_configured, local_trainingpathways {{/str}}</p></div>
+    {{/hasstages}}
+    {{#hasstages}}
+    <ul class="tp-timeline">
+        {{#stages}}
+        <li class="tp-stage" data-region="tp-stage" data-stageid="{{id}}">
+            <div class="tp-stage-connector"></div>
+            <button type="button" class="tp-stage-header" data-action="tp-toggle-stage" aria-expanded="false" aria-controls="tp-stage-{{id}}-tasks">
+                <span class="tp-stage-icon {{status}}" data-number="{{number}}">{{#iscomplete}}&#10003;{{/iscomplete}}{{#isinprogress}}&#9654;{{/isinprogress}}{{^iscomplete}}{{^isinprogress}}{{number}}{{/isinprogress}}{{/iscomplete}}</span>
+                <span class="tp-stage-body">
+                    <span class="tp-stage-name">{{{name}}}</span>
+                    {{#description}}<span class="tp-stage-meta">{{description}}</span>{{/description}}
+                    <span class="tp-stage-meta">{{taskcount}}</span>
+                </span>
+                <span class="tp-stage-badge tp-badge-{{status}}">{{statuslabel}}</span>
+                <span class="tp-stage-arrow" aria-hidden="true"></span>
+            </button>
+            {{#hastasks}}
+            <ul class="tp-tasks" id="tp-stage-{{id}}-tasks">
+                {{#tasks}}
+                <li class="tp-task-row" data-required="{{#required}}1{{/required}}{{^required}}0{{/required}}">
+                    <span class="tp-task-icon" aria-hidden="true">{{{icon}}}</span>
+                    <div class="tp-task-main">
+                        <div class="tp-task-name{{#done}} complete{{/done}}">{{{name}}}</div>
+                        {{#description}}<div class="tp-task-desc">{{description}}</div>{{/description}}
+                    </div>
+                    {{#required}}<span class="tp-task-badge-required">{{#str}} task_required_badge, local_trainingpathways {{/str}}</span>{{/required}}
+                    {{^required}}<span class="tp-task-badge-optional">{{#str}} task_optional, local_trainingpathways {{/str}}</span>{{/required}}
+                    <div class="tp-task-actions">
+                        {{#locked}}
+                        <span class="tp-btn-sm">{{#str}} sequencelockedlabel, local_trainingpathways {{/str}}</span>
+                        <p class="small text-muted">{{lockreasons}}</p>
+                        {{/locked}}
+                        {{#courseurl}}<a href="{{courseurl}}" class="tp-btn-sm primary" target="_blank">{{#str}} task_open_course, local_trainingpathways {{/str}}</a>{{/courseurl}}
+                        {{#resourceurl}}<a href="{{resourceurl}}" class="tp-btn-sm primary" target="_blank" rel="noopener noreferrer">{{#str}} task_open_resource, local_trainingpathways {{/str}}</a>{{/resourceurl}}
+                        {{#signedoff}}<span class="tp-btn-sm success tp-static">&#10003; {{#str}} task_signed_off, local_trainingpathways {{/str}}</span>{{/signedoff}}
+                        {{#awaitingsignoff}}<span class="tp-btn-sm tp-static text-muted">{{#str}} task_awaiting_signoff, local_trainingpathways {{/str}}</span>{{/awaitingsignoff}}
+                        {{#cansignoff}}
+                        <form method="post" action="{{actionurl}}" class="d-inline">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="assignmentid" value="{{assignmentid}}">
+                            <input type="hidden" name="taskid" value="{{id}}">
+                            <input type="hidden" name="status" value="complete">
+                            <button type="submit" class="tp-btn-sm success">{{#str}} task_sign_off, local_trainingpathways {{/str}}</button>
+                        </form>
+                        {{/cansignoff}}
+                        {{#cantoggle}}
+                        <form method="post" action="{{actionurl}}" class="d-inline" data-tp-task>
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="assignmentid" value="{{assignmentid}}">
+                            <input type="hidden" name="taskid" value="{{id}}">
+                            <input type="hidden" name="status" value="{{nextstatus}}">
+                            <button type="submit" class="tp-btn-sm{{^done}} success{{/done}}">{{#done}}{{#str}} task_mark_incomplete, local_trainingpathways {{/str}}{{/done}}{{^done}}{{#str}} task_mark_complete, local_trainingpathways {{/str}}{{/done}}</button>
+                        </form>
+                        {{/cantoggle}}
+                    </div>
+                </li>
+                {{/tasks}}
+            </ul>
+            {{/hastasks}}
+        </li>
+        {{/stages}}
+    </ul>
+    {{/hasstages}}
+    {{/current}}
+</div>

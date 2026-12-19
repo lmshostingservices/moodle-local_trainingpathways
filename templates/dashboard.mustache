@@ -1,0 +1,107 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/dashboard
+
+    Team Training Dashboard page.
+
+    Example context (json):
+    {"tabs": "", "clientfilter": "", "scopenote": "", "help": {"title": "How", "intro": "Intro", "steps": []}, "stats": [{"key": "total", "value": 4, "label": "Assigned Employees"}], "actionurl": "#", "filterstatus": "active", "pathways": [{"id": 1, "name": "Induction", "selected": false}], "nofilter": true, "activeurl": "#", "completedurl": "#", "showingcompleted": false, "assignurl": "#", "hasassignments": true, "assignments": [{"picture": "", "fullname": "Sam Lee", "email": "sam@example.com", "pathwayname": "Induction", "colour": "green", "percent": 50, "tasks": "2/4 tasks", "stage": "Week 1", "assigned": "1 December 2026", "target": "", "overdue": false, "viewurl": "#"}]}
+}}
+{{{tabs}}}
+<div class="container-fluid tp-page tp-page-full">
+    <h2 class="tp-page-title">{{#str}} page_dashboard, local_trainingpathways {{/str}}</h2>
+    <div class="tp-page-subtitle">{{#str}} dashboard_subtitle, local_trainingpathways {{/str}}</div>
+    {{{clientfilter}}}
+    {{#scopenote}}<p class="text-muted">{{scopenote}}</p>{{/scopenote}}
+    {{#help}}{{> local_trainingpathways/help_box }}{{/help}}
+    <div class="tp-stat-cards">
+        {{#stats}}
+        <div class="tp-stat-card">
+            <div class="tp-stat-value tp-stat-{{key}}">{{value}}</div>
+            <div class="tp-stat-label">{{label}}</div>
+        </div>
+        {{/stats}}
+    </div>
+    <div class="tp-toolbar">
+        <form method="get" action="{{actionurl}}" class="tp-inline-filter">
+            <input type="hidden" name="filter_status" value="{{filterstatus}}">
+            <label for="tp-dash-filter" class="sr-only visually-hidden">{{#str}} filter_pathway, local_trainingpathways {{/str}}</label>
+            <select name="filter_pathway" id="tp-dash-filter" class="form-control form-control-sm custom-select form-select" data-tp-autosubmit>
+                <option value="0"{{#nofilter}} selected{{/nofilter}}>{{#str}} filter_all, local_trainingpathways {{/str}}</option>
+                {{#pathways}}
+                <option value="{{id}}"{{#selected}} selected{{/selected}}>{{{name}}}</option>
+                {{/pathways}}
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-secondary">{{#str}} go, core {{/str}}</button></noscript>
+        </form>
+        <div class="btn-group btn-group-sm" role="group">
+            <a href="{{activeurl}}" class="btn {{^showingcompleted}}btn-primary{{/showingcompleted}}{{#showingcompleted}}btn-outline-secondary{{/showingcompleted}}">{{#str}} status_active, local_trainingpathways {{/str}}</a>
+            <a href="{{completedurl}}" class="btn {{#showingcompleted}}btn-primary{{/showingcompleted}}{{^showingcompleted}}btn-outline-secondary{{/showingcompleted}}">{{#str}} stat_complete, local_trainingpathways {{/str}}</a>
+        </div>
+        {{#assignurl}}
+        <a href="{{assignurl}}" class="btn btn-sm btn-outline-primary ml-auto ms-auto">{{#str}} assign_submit, local_trainingpathways {{/str}}</a>
+        {{/assignurl}}
+    </div>
+    {{^hasassignments}}
+    <div class="tp-empty-state"><div class="icon" aria-hidden="true">&#128100;</div><p>{{#str}} no_assignments, local_trainingpathways {{/str}}</p></div>
+    {{/hasassignments}}
+    {{#hasassignments}}
+    <div class="table-responsive">
+        <table class="tp-team-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} col_employee, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_pathway, local_trainingpathways {{/str}}</th>
+                    <th scope="col" class="tp-col-progress">{{#str}} col_progress, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_stage, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_assigned, local_trainingpathways {{/str}}</th>
+                    <th scope="col">{{#str}} col_target, local_trainingpathways {{/str}}</th>
+                    <th scope="col"><span class="sr-only visually-hidden">{{#str}} col_actions, local_trainingpathways {{/str}}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#assignments}}
+                <tr class="tp-colour-{{colour}}">
+                    <td>
+                        <div class="tp-user-cell">
+                            {{{picture}}}
+                            <div><strong>{{fullname}}</strong><br><small class="text-muted">{{email}}</small></div>
+                        </div>
+                    </td>
+                    <td><span class="tp-pathway-dot" aria-hidden="true"></span> {{{pathwayname}}}</td>
+                    <td>
+                        <div class="tp-mini-progress">
+                            <div class="tp-mini-bar-wrap"><div class="tp-mini-bar" style="width: {{percent}}%;"></div></div>
+                            <small class="tp-colour-text">{{percent}}%</small>
+                        </div>
+                        <small class="text-muted">{{tasks}}</small>
+                    </td>
+                    <td class="tp-stage-cell">{{#stage}}{{{stage}}}{{/stage}}{{^stage}}&mdash;{{/stage}}</td>
+                    <td><small>{{assigned}}</small></td>
+                    <td>
+                        {{#overdue}}<span class="tp-overdue">&#9888; {{target}}</span>{{/overdue}}
+                        {{^overdue}}<small>{{#target}}{{target}}{{/target}}{{^target}}&mdash;{{/target}}</small>{{/overdue}}
+                    </td>
+                    <td><a href="{{viewurl}}" class="tp-btn-sm">{{#str}} view, core {{/str}}</a></td>
+                </tr>
+                {{/assignments}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasassignments}}
+</div>

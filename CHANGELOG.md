@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0] - 2026-12-19
+
+Changes asked for by the Moodle Plugins directory review. Nothing to do after upgrading; features, settings and data are unchanged.
+
+### Changed
+- Every page (My Pathway, Team Dashboard, Manage Pathways, Assign and the pathway editor) is now built from Mustache templates, and all page text, including the help boxes, comes from the language pack so it can be translated.
+- Page scripts are now AMD modules (no inline JavaScript): the employee picker, the filters, the pathway editor, confirmations and marking tasks on My Pathway.
+- Marking a task on My Pathway now saves straight away through Moodle web services (`local_trainingpathways_mark_task`, `local_trainingpathways_get_progress`) instead of the old `ajax.php`, which is removed. Without JavaScript the buttons still work as normal form posts.
+- Pathway colours, tabs and layout now come from the plugin stylesheet instead of inline styles. The stylesheet is no longer added a second time by each page.
+- Confirmations (archive, delete, revoke, remove stage or task) use Moodle's own dialog.
+- The README's Pricing section now says plainly that the plugin has no licence check or unlock code.
+
 ## [1.1.2] - 2026-12-09
 
 ### Fixed
