@@ -60,8 +60,11 @@ program task checkbox as verified course completion.
 
 ## Pricing
 
-The one-time Pathways unlock is 50 LMS Labs credits or US$5 on Moodle Marketplace.
-Its learner companion block is free. This plugin does not generate AI content.
+Training Pathways is a paid plugin, bought once: US$5 on Moodle Marketplace or
+50 LMS Labs credits on lms-labs.com. Buying it is the whole licence. The plugin
+has no licence check, unlock step or credit charge in its code, and every
+feature works as soon as it is installed. Its learner companion block is free.
+This plugin does not generate AI content and does not call any external service.
 
 ## Licence
 

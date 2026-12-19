@@ -12,7 +12,7 @@
     height: 100%;
     border-radius: 999px;
     transition: width 0.4s ease;
-    background: #1565c0;
+    background: var(--tp-colour, #1565c0);
 }
 
 /* Stage timeline */
@@ -42,6 +42,10 @@
 /* Stage header */
 .path-local-trainingpathways .tp-stage-header {
     display: flex;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
     align-items: flex-start;
     gap: 0.75rem;
     cursor: pointer;
@@ -249,6 +253,7 @@
 }
 .path-local-trainingpathways .tp-pathway-card-stripe {
     height: 6px;
+    background: var(--tp-colour, #1565c0);
 }
 .path-local-trainingpathways .tp-pathway-card-body {
     padding: 1rem;
@@ -326,7 +331,7 @@
 .path-local-trainingpathways .tp-mini-bar {
     height: 100%;
     border-radius: 999px;
-    background: #1565c0;
+    background: var(--tp-colour, #1565c0);
 }
 
 /* Stat cards */
@@ -462,7 +467,9 @@
 .path-local-trainingpathways .tp-colour-swatch {
     width: 28px;
     height: 28px;
+    padding: 0;
     border-radius: 50%;
+    background: var(--tp-colour, #1565c0);
     border: 3px solid transparent;
     cursor: pointer;
     transition: transform 0.1s;
@@ -626,4 +633,383 @@
     .path-local-trainingpathways .tp-help-grid {
         grid-template-columns: 1fr 1fr;
     }
+}
+
+/* Pathway colours (used through var(--tp-colour)). */
+.path-local-trainingpathways .tp-colour-blue {
+    --tp-colour: #1565c0;
+}
+.path-local-trainingpathways .tp-colour-green {
+    --tp-colour: #2e7d32;
+}
+.path-local-trainingpathways .tp-colour-purple {
+    --tp-colour: #6a1b9a;
+}
+.path-local-trainingpathways .tp-colour-orange {
+    --tp-colour: #e65100;
+}
+.path-local-trainingpathways .tp-colour-teal {
+    --tp-colour: #00695c;
+}
+.path-local-trainingpathways .tp-colour-red {
+    --tp-colour: #c62828;
+}
+.path-local-trainingpathways .tp-colour-grey {
+    --tp-colour: #546e7a;
+}
+.path-local-trainingpathways .tp-colour-text {
+    color: var(--tp-colour, #1565c0);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.path-local-trainingpathways .tp-pathway-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--tp-colour, #1565c0);
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* Page layout. */
+.path-local-trainingpathways .tp-page-narrow {
+    max-width: 800px;
+}
+.path-local-trainingpathways .tp-page-editor {
+    max-width: 900px;
+}
+.path-local-trainingpathways .tp-page-medium {
+    max-width: 1000px;
+}
+.path-local-trainingpathways .tp-page-wide {
+    max-width: 1100px;
+}
+.path-local-trainingpathways .tp-page-full {
+    max-width: 1200px;
+}
+.path-local-trainingpathways .tp-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+.path-local-trainingpathways .tp-page-actions,
+.path-local-trainingpathways .tp-form-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.path-local-trainingpathways .tp-form-actions {
+    margin-bottom: 2rem;
+}
+.path-local-trainingpathways .tp-panel {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+.path-local-trainingpathways .tp-panel-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    color: #212529;
+}
+.path-local-trainingpathways .tp-count {
+    font-weight: 400;
+    color: #6c757d;
+    font-size: 0.85rem;
+}
+.path-local-trainingpathways .tp-label {
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+.path-local-trainingpathways .tp-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+.path-local-trainingpathways .tp-inline-filter {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.path-local-trainingpathways .tp-inline-filter select {
+    width: auto;
+}
+.path-local-trainingpathways .tp-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+.path-local-trainingpathways .tp-overdue {
+    color: #c62828;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+.path-local-trainingpathways .tp-client-badge {
+    font-size: 0.72rem;
+    font-weight: 500;
+}
+.path-local-trainingpathways .tp-help-panel {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    margin-top: 0.5rem;
+}
+
+/* Assign page. */
+.path-local-trainingpathways .tp-emp-list {
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: #fff;
+}
+.path-local-trainingpathways .tp-emp-item[hidden],
+.path-local-trainingpathways .tp-emp-noresult[hidden] {
+    display: none;
+}
+.path-local-trainingpathways .tp-emp-noresult {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.84rem;
+    color: #6c757d;
+}
+.path-local-trainingpathways .tp-emp-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+}
+
+/* Tables. */
+.path-local-trainingpathways .tp-mini-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.path-local-trainingpathways .tp-mini-progress .tp-mini-bar-wrap {
+    flex: 1;
+}
+.path-local-trainingpathways .tp-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.path-local-trainingpathways .tp-col-progress {
+    width: 160px;
+}
+.path-local-trainingpathways .tp-stage-cell {
+    font-size: 0.85rem;
+    color: #495057;
+}
+.path-local-trainingpathways .tp-stat-total {
+    color: #1565c0;
+}
+.path-local-trainingpathways .tp-stat-complete {
+    color: #2e7d32;
+}
+.path-local-trainingpathways .tp-stat-inprogress {
+    color: #b26a00;
+}
+.path-local-trainingpathways .tp-stat-overdue {
+    color: #c62828;
+}
+
+/* My pathway page. */
+.path-local-trainingpathways .tp-switcher {
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.path-local-trainingpathways .tp-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.85rem;
+    background: #f1f3f5;
+    color: #495057;
+}
+.path-local-trainingpathways .tp-switch.active {
+    background: var(--tp-colour, #1565c0);
+    color: #fff;
+    font-weight: 600;
+}
+.path-local-trainingpathways .tp-switch.active .tp-pathway-dot {
+    background: #fff;
+}
+.path-local-trainingpathways .tp-pathway-head {
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+.path-local-trainingpathways .tp-pathway-head-stripe {
+    height: 6px;
+    background: var(--tp-colour, #1565c0);
+}
+.path-local-trainingpathways .tp-pathway-head-body {
+    padding: 1.25rem;
+}
+.path-local-trainingpathways .tp-pathway-head-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+.path-local-trainingpathways .tp-pathway-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0 0 0.2rem;
+    color: #212529;
+}
+.path-local-trainingpathways .tp-pathway-desc {
+    color: #6c757d;
+    font-size: 0.88rem;
+    margin: 0;
+}
+.path-local-trainingpathways .tp-pathway-dates {
+    text-align: right;
+    font-size: 0.82rem;
+    color: #6c757d;
+}
+.path-local-trainingpathways .tp-overall {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.path-local-trainingpathways .tp-overall-bar {
+    flex: 1;
+}
+.path-local-trainingpathways .tp-overall-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.3rem;
+}
+.path-local-trainingpathways .tp-overall-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #495057;
+}
+.path-local-trainingpathways .tp-progress-percent {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--tp-colour, #1565c0);
+    min-width: 3rem;
+    text-align: right;
+}
+.path-local-trainingpathways .tp-complete-note {
+    margin-top: 0.75rem;
+    background: #e8f5e9;
+    border-radius: 4px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.88rem;
+    color: #1b5e20;
+    font-weight: 600;
+}
+.path-local-trainingpathways .tp-stage-arrow {
+    color: #6c757d;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+}
+.path-local-trainingpathways .tp-stage-arrow::before {
+    content: "\25B6";
+}
+.path-local-trainingpathways .tp-stage-header[aria-expanded="true"] .tp-stage-arrow::before {
+    content: "\25BC";
+}
+.path-local-trainingpathways .tp-stage-name,
+.path-local-trainingpathways .tp-stage-meta {
+    display: block;
+}
+.path-local-trainingpathways .tp-task-main {
+    flex: 1;
+    min-width: 0;
+}
+.path-local-trainingpathways .tp-static {
+    cursor: default;
+}
+
+/* Pathway editor. */
+.path-local-trainingpathways .tp-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+}
+.path-local-trainingpathways .tp-breadcrumb a {
+    color: #6c757d;
+    text-decoration: none;
+}
+.path-local-trainingpathways .tp-breadcrumb-sep {
+    color: #dee2e6;
+}
+.path-local-trainingpathways .tp-breadcrumb-current {
+    font-weight: 600;
+}
+.path-local-trainingpathways .tp-editor-empty {
+    text-align: center;
+    color: #6c757d;
+    padding: 1.5rem 0;
+    font-size: 0.9rem;
+}
+.path-local-trainingpathways .tp-editor-empty[hidden],
+.path-local-trainingpathways .tp-editor-stage-body[hidden],
+.path-local-trainingpathways .tp-editor-task-row [hidden] {
+    display: none;
+}
+.path-local-trainingpathways .tp-editor-stage-name {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+.path-local-trainingpathways .tp-editor-grow {
+    flex: 1;
+    min-width: 0;
+}
+.path-local-trainingpathways .tp-editor-type {
+    width: auto;
+}
+.path-local-trainingpathways .tp-editor-required {
+    font-size: 0.78rem;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+}
+.path-local-trainingpathways .tp-editor-collapse {
+    border: none;
+    background: transparent;
+    color: #6c757d;
+    font-size: 0.8rem;
+    padding: 0 0.25rem;
+}
+.path-local-trainingpathways .tp-editor-collapse::before {
+    content: "\25BC";
+}
+.path-local-trainingpathways .tp-editor-collapse[aria-expanded="false"]::before {
+    content: "\25B6";
+}
+.path-local-trainingpathways .tp-btn-xs {
+    padding: 0.15rem 0.5rem;
+    font-size: 0.75rem;
+    flex-shrink: 0;
 }

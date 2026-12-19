@@ -1,0 +1,97 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/pathway_edit
+
+    Pathway editor page (create or edit a pathway with its stages and tasks).
+
+    Example context (json):
+    {"tabs": "", "manageurl": "#", "title": "New Pathway", "help": {"title": "How", "intro": "Intro", "steps": []}, "actionurl": "#", "sesskey": "abc", "name": "", "description": "", "sequenceoptions": [{"value": 0, "label": "Off", "selected": true}], "hasclients": false, "clientoptions": [], "colours": [{"name": "blue", "label": "Blue", "selected": true}], "colour": "blue", "hasstages": false, "stages": [], "nextstage": 0, "stageprototype": {"si": "__si__", "name": "", "description": "", "releasefields": "", "nexttask": 0, "tasks": []}, "taskprototype": {"si": "__si__", "ti": "__ti__", "name": "", "types": [], "courses": [], "showcourse": false, "showurl": false, "url": "", "required": true} }
+}}
+{{{tabs}}}
+<div class="container-fluid tp-page tp-page-editor">
+    <nav class="tp-breadcrumb" aria-label="{{#str}} breadcrumb, local_trainingpathways {{/str}}">
+        <a href="{{manageurl}}">&#8592; {{#str}} nav_manage, local_trainingpathways {{/str}}</a>
+        <span class="tp-breadcrumb-sep" aria-hidden="true">/</span>
+        <span class="tp-breadcrumb-current">{{{title}}}</span>
+    </nav>
+    {{#help}}{{> local_trainingpathways/help_box }}{{/help}}
+    <form method="post" action="{{actionurl}}" id="tp-editor-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div class="tp-panel mb-4">
+            <h3 class="tp-panel-title">{{#str}} section_details, local_trainingpathways {{/str}}</h3>
+            <div class="form-group mb-3">
+                <label for="pathway_name" class="tp-label">{{#str}} pathway_name, local_trainingpathways {{/str}} <span class="text-danger">*</span></label>
+                <input type="text" id="pathway_name" name="pathway_name" value="{{name}}" class="form-control" required
+                    placeholder="{{#str}} pathway_name_placeholder, local_trainingpathways {{/str}}">
+            </div>
+            <div class="form-group mb-3">
+                <label for="pathway_desc" class="tp-label">{{#str}} pathway_description, local_trainingpathways {{/str}}</label>
+                <textarea id="pathway_desc" name="pathway_description" class="form-control" rows="2"
+                    placeholder="{{#str}} pathway_description_placeholder, local_trainingpathways {{/str}}">{{description}}</textarea>
+            </div>
+            <div class="form-group mb-3">
+                <label for="pathway_sequential" class="tp-label">{{#str}} sequentialcompletion, local_trainingpathways {{/str}}</label>
+                <select id="pathway_sequential" name="pathway_sequential" class="form-control custom-select form-select">
+                    {{#sequenceoptions}}
+                    <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                    {{/sequenceoptions}}
+                </select>
+                <p class="text-muted small">{{#str}} sequentialcompletion_help, local_trainingpathways {{/str}}</p>
+            </div>
+            {{#hasclients}}
+            <div class="form-group mb-3">
+                <label for="pathway_clientid" class="tp-label">{{#str}} client, local_trainingpathways {{/str}}</label>
+                <select id="pathway_clientid" name="pathway_clientid" class="form-control custom-select form-select">
+                    {{#clientoptions}}
+                    <option value="{{value}}"{{#selected}} selected{{/selected}}>{{{label}}}</option>
+                    {{/clientoptions}}
+                </select>
+                <p class="text-muted small">{{#str}} client_pathway_help, local_trainingpathways {{/str}}</p>
+            </div>
+            {{/hasclients}}
+            <fieldset class="form-group mb-0">
+                <legend class="tp-label">{{#str}} pathway_colour, local_trainingpathways {{/str}}</legend>
+                <div class="tp-colour-swatches" role="radiogroup">
+                    {{#colours}}
+                    <button type="button" class="tp-colour-swatch tp-colour-{{name}}{{#selected}} selected{{/selected}}" data-action="tp-colour"
+                        data-colour="{{name}}" title="{{label}}" aria-label="{{label}}" role="radio" aria-checked="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}"></button>
+                    {{/colours}}
+                </div>
+                <input type="hidden" name="pathway_colour" id="pathway_colour_input" value="{{colour}}">
+            </fieldset>
+        </div>
+        <div class="tp-panel mb-4">
+            <div class="tp-section-head">
+                <h3 class="tp-panel-title mb-0">{{#str}} section_stages, local_trainingpathways {{/str}}</h3>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-action="tp-add-stage">&#43; {{#str}} add_stage, local_trainingpathways {{/str}}</button>
+            </div>
+            <div id="tp-stages-list" data-nextstage="{{nextstage}}">
+                <div id="tp-no-stages-msg" class="tp-editor-empty"{{#hasstages}} hidden{{/hasstages}}>{{#str}} no_stages_yet, local_trainingpathways {{/str}}</div>
+                {{#stages}}
+                {{> local_trainingpathways/editor_stage }}
+                {{/stages}}
+            </div>
+        </div>
+        <div class="tp-form-actions">
+            <button type="submit" class="btn btn-success">{{#str}} save_pathway, local_trainingpathways {{/str}}</button>
+            <a href="{{manageurl}}" class="btn btn-outline-secondary">{{#str}} cancel, local_trainingpathways {{/str}}</a>
+        </div>
+    </form>
+    <template id="tp-stage-prototype">{{#stageprototype}}{{> local_trainingpathways/editor_stage }}{{/stageprototype}}</template>
+    <template id="tp-task-prototype">{{#taskprototype}}{{> local_trainingpathways/editor_task }}{{/taskprototype}}</template>
+</div>

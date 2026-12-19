@@ -22,15 +22,15 @@
  * track progress from recruitment through to ongoing professional development.
  *
  * @package    local_trainingpathways
- * @copyright  2025 AI Grader
+ * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_trainingpathways';
-$plugin->version   = 2026120900;
+$plugin->version   = 2026121900;
 $plugin->requires  = 2024042200; // Moodle 4.4 (tested on 4.5–5.3).
 $plugin->supported = [405, 503]; // Moodle 4.5 to 5.3.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.1.2';
+$plugin->release   = '1.2.0';

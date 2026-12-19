@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_trainingpathways/manage
+
+    Manage Pathways page.
+
+    Example context (json):
+    {"tabs": "", "clientfilter": "", "archived": false, "activeurl": "#", "archivedurl": "#", "createurl": "#", "help": {"title": "How it works", "intro": "Intro", "steps": []}, "haspathways": true, "pathways": [{"name": "Induction", "description": "First week", "colour": "blue", "showclient": false, "archived": false, "stats": "2 stages, 5 tasks, 3 active assignments", "editurl": "#", "assignurl": "#", "archiveurl": "#", "deleteurl": "#"}]}
+}}
+{{{tabs}}}
+<div class="container-fluid tp-page tp-page-wide">
+    <div class="tp-page-head">
+        <div>
+            <h2 class="tp-page-title">{{#str}} page_manage, local_trainingpathways {{/str}}</h2>
+            <div class="tp-page-subtitle">{{#str}} manage_subtitle, local_trainingpathways {{/str}}</div>
+            {{{clientfilter}}}
+        </div>
+        <div class="tp-page-actions">
+            {{#archived}}
+            <a href="{{activeurl}}" class="btn btn-outline-secondary btn-sm">{{#str}} manage_active, local_trainingpathways {{/str}}</a>
+            {{/archived}}
+            {{^archived}}
+            <a href="{{archivedurl}}" class="btn btn-outline-secondary btn-sm">{{#str}} status_archived, local_trainingpathways {{/str}}</a>
+            <a href="{{createurl}}" class="btn btn-primary btn-sm">{{#str}} create_pathway, local_trainingpathways {{/str}}</a>
+            {{/archived}}
+        </div>
+    </div>
+    {{#help}}{{> local_trainingpathways/help_box }}{{/help}}
+    {{^haspathways}}
+    <div class="tp-empty-state">
+        <div class="icon" aria-hidden="true">&#128218;</div>
+        {{#archived}}<p>{{#str}} no_archived_pathways, local_trainingpathways {{/str}}</p>{{/archived}}
+        {{^archived}}
+        <p>{{#str}} no_pathways, local_trainingpathways {{/str}}</p>
+        <a href="{{createurl}}" class="btn btn-primary">{{#str}} create_first_pathway, local_trainingpathways {{/str}}</a>
+        {{/archived}}
+    </div>
+    {{/haspathways}}
+    {{#haspathways}}
+    <div class="tp-pathway-grid">
+        {{#pathways}}
+        <div class="tp-pathway-card tp-colour-{{colour}}">
+            <div class="tp-pathway-card-stripe"></div>
+            <div class="tp-pathway-card-body">
+                <div class="tp-pathway-card-name">
+                    {{{name}}}
+                    {{#showclient}}
+                    <span class="badge {{#ownclient}}badge-primary bg-primary{{/ownclient}}{{^ownclient}}badge-secondary bg-secondary{{/ownclient}} tp-client-badge">{{{clientname}}}</span>
+                    {{/showclient}}
+                    {{#archived}}<span class="tp-archived-badge">{{#str}} status_archived, local_trainingpathways {{/str}}</span>{{/archived}}
+                </div>
+                {{#description}}<div class="tp-pathway-card-desc">{{description}}</div>{{/description}}
+                <div class="tp-pathway-card-stats">{{stats}}</div>
+            </div>
+            <div class="tp-pathway-card-actions">
+                {{^archived}}
+                <a href="{{editurl}}" class="tp-btn-sm primary">{{#str}} edit, core {{/str}}</a>
+                <a href="{{assignurl}}" class="tp-btn-sm">{{#str}} nav_assign, local_trainingpathways {{/str}}</a>
+                <a href="{{archiveurl}}" class="tp-btn-sm" data-tp-confirm="confirm_archive_pathway">{{#str}} archive_pathway, local_trainingpathways {{/str}}</a>
+                {{/archived}}
+                {{#archived}}
+                <a href="{{archiveurl}}" class="tp-btn-sm primary">{{#str}} unarchive_pathway, local_trainingpathways {{/str}}</a>
+                {{/archived}}
+                <a href="{{deleteurl}}" class="tp-btn-sm danger" data-tp-confirm="confirm_delete_pathway">{{#str}} delete, core {{/str}}</a>
+            </div>
+        </div>
+        {{/pathways}}
+    </div>
+    {{/haspathways}}
+</div>

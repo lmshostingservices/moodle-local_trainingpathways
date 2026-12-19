@@ -44,7 +44,6 @@ $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/trainingpathways/assign.php'));
 $PAGE->set_title(get_string('page_assign', 'local_trainingpathways'));
 $PAGE->set_pagelayout('standard');
-$PAGE->requires->css('/local/trainingpathways/styles.css');
 
 // Revoke assignment.
 if ($revokeid) {
@@ -58,7 +57,7 @@ if ($revokeid) {
     }
     redirect(
         new moodle_url('/local/trainingpathways/assign.php'),
-        get_string('revoke_assignment', 'local_trainingpathways'),
+        get_string('assignment_revoked', 'local_trainingpathways'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -151,246 +150,70 @@ $siteusers = $DB->get_records_sql(
     ['guestid' => $CFG->siteguest ?? 1] + $userparams
 );
 
-$selectedpathway = $pathwayid ? $DB->get_record('local_trainingpathways_pathways', ['id' => $pathwayid]) : null;
-
-echo $OUTPUT->header();
-local_trainingpathways_render_header('assign');
-
-echo ' <div class="container-fluid" style="max-width:1000px"> <div class="tp-page-title">' .
-    get_string('page_assign', 'local_trainingpathways') . '</div> <div class="tp-page-subtitle">' .
-    get_string('assign_subtitle', 'local_trainingpathways') . '</div> ';
-
-if ($audience->mode() === \local_trainingpathways\local\audience::ALL) {
-    echo \local_trainingpathways\local\audience::filter_selector(new moodle_url('/local/trainingpathways/assign.php'));
-} else if ($audience->mode() === \local_trainingpathways\local\audience::TEAM) {
-    echo html_writer::tag('p', get_string('team_scope_note', 'local_trainingpathways'), ['class' => 'text-muted']);
-}
-echo ' <details class="tp-help-box" open> <summary>&#9432; How to assign pathways</summary>' .
-    ' <div class="tp-help-box-body">' .
-    ' <p class="tp-help-intro">Use this page to assign a training pathway to one or more' .
-    ' employees. Once assigned, the employee will see the pathway in their <em>My Pathway</em>' .
-    ' view and can begin working through their stages and tasks.</p>' .
-    ' <ul class="tp-help-steps"> <li class="tp-help-step"><span' .
-    ' class="tp-help-step-num">1</span><span><strong>Select a pathway</strong>' .
-    ' from the dropdown — only active pathways are listed here. If a pathway is not showing,' .
-    ' check it hasn\'t been archived on the Manage Pathways page.</span></li>' .
-    ' <li class="tp-help-step"><span class="tp-help-step-num">2</span><span><strong>Select' .
-    ' employees</strong> — type a name or email in the search box to filter the list, then' .
-    ' tick the checkboxes next to each employee. You can select as many as you like at' .
-    ' once.</span></li> <li class="tp-help-step"><span' .
-    ' class="tp-help-step-num">3</span><span><strong>Set a Target Date (optional)</strong>' .
-    ' — this is the deadline by which the employee should complete the pathway. If the date' .
-    ' passes and the pathway is not finished, the assignment will be flagged as overdue on the' .
-    ' Team Dashboard.</span></li> <li class="tp-help-step"><span' .
-    ' class="tp-help-step-num">4</span><span><strong>Click Assign</strong>' .
-    ' — employees who already have an active assignment to the same pathway are' .
-    ' automatically skipped (no duplicates created).</span></li> </ul>' .
-    ' <div class="tp-help-tip"><span' .
-    ' class="tp-help-tip-icon">&#128161;</span><span><strong>Removing an assignment:</strong>' .
-    ' Find the employee in the <em>Current Assignments</em>' .
-    ' table below, then click the <strong>&times;</strong>' .
-    ' button to revoke their assignment. Their recorded progress is kept as history and the' .
-    ' employee can be assigned again later.</span></div> </div> </details> ';
-
-if ($notice) {
-    echo '<div class="alert alert-warning">' . s($notice) . '</div> ';
-}
-echo ' <div style="background:#fff;border:1px solid' .
-    ' #dee2e6;border-radius:8px;padding:1.25rem;margin-bottom:1.5rem">' .
-    ' <div style="font-weight:700;font-size:0.97rem;margin-bottom:1rem">Assign a Pathway</div>' .
-    ' <form method="post" action="' . (new moodle_url('/local/trainingpathways/assign.php'))->out() .
-    '"> <input type="hidden" name="sesskey" value="' . sesskey() .
-    '"> <div class="row"> <div class="col-md-4 mb-3">' .
-    ' <label style="font-weight:600;font-size:0.88rem">' .
-    get_string('select_pathway', 'local_trainingpathways') .
-    ' <span style="color:#dc3545">*</span></label>' .
-    ' <select name="pathwayid" class="form-control" required>' .
-    ' <option value="">— Select pathway —</option> ';
-
+$strdate = get_string('strftimedate', 'core_langconfig');
+$pathwayoptions = [];
 foreach ($pathways as $pw) {
-    echo ' <option value="' . $pw->id . '" ' . (($pathwayid == $pw->id) ? 'selected' : '') . '> ';
-
-    echo s($pw->name);
-    if ($pw->clientid) {
-        echo ' [' . \local_trainingpathways\local\audience::client_name((int)$pw->clientid) . ']';
-    }
-    echo ' </option> ';
+    $pathwayoptions[] = [
+        'id' => $pw->id,
+        'name' => format_string($pw->name),
+        'client' => $pw->clientid ? \local_trainingpathways\local\audience::client_name((int)$pw->clientid) : '',
+        'selected' => ((int)$pathwayid === (int)$pw->id),
+        'filtered' => ((int)$filterpath === (int)$pw->id),
+    ];
 }
-echo ' </select> </div> <div class="col-md-5 mb-3">' .
-    ' <label style="font-weight:600;font-size:0.88rem">' .
-    get_string('select_users', 'local_trainingpathways') .
-    ' <span style="color:#dc3545">*</span></label>' .
-    ' <input type="text" id="tp-emp-search" placeholder="Search by name or email&hellip;"' .
-    ' class="form-control form-control-sm" autocomplete="off" style="margin-bottom:0.4rem">' .
-    ' <div id="tp-emp-list" style="border:1px solid' .
-    ' #ced4da;border-radius:4px;max-height:220px;overflow-y:auto;background:#fff"> ';
-
+$users = [];
 foreach ($siteusers as $u) {
-    echo ' <label class="tp-emp-item"> <input type="checkbox" name="userids[]" value="' . $u->id .
-        '"> <span class="tp-emp-label"> <span class="tp-emp-name">' . s($u->fullname) .
-        '</span> <span class="tp-emp-email">' . s($u->email) . '</span> </span> </label> ';
+    $users[] = ['id' => $u->id, 'fullname' => $u->fullname, 'email' => $u->email];
 }
-echo ' <div id="tp-emp-noresult" style="display:none;padding:0.6rem' .
-    ' 0.75rem;font-size:0.84rem;color:#6c757d">No employees match your search.</div> </div>' .
-    ' <div style="display:flex;align-items:center;justify-content:space-between;margin-top:0.35rem">' .
-    ' <small id="tp-emp-count" style="color:#495057">0 selected</small>' .
-    ' <span style="font-size:0.78rem">' .
-    ' <a href="#" id="tp-emp-selectall" style="color:#1565c0;text-decoration:none">Select' .
-    ' visible</a> &nbsp;&middot;&nbsp; <a href="#" id="tp-emp-clearall"' .
-    ' style="color:#6c757d;text-decoration:none">Clear</a> </span> </div> </div>' .
-    ' <div class="col-md-3 mb-3"> <label style="font-weight:600;font-size:0.88rem">' .
-    get_string('target_date', 'local_trainingpathways') .
-    '</label> <input type="date" name="targetdate" class="form-control"> </div> </div>' .
-    ' <button type="submit" class="btn btn-primary"> &#128100; ' .
-    get_string('assign_submit', 'local_trainingpathways') . ' </button> </form> </div> <div' .
-    ' style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem">' .
-    ' <div style="font-weight:700;font-size:0.97rem">' .
-    get_string('current_assignments', 'local_trainingpathways') .
-    ' <span style="font-weight:400;color:#6c757d;font-size:0.85rem">(' . count($assignments) .
-    ')</span> </div> <div style="display:flex;align-items:center;gap:0.5rem">' .
-    ' <small style="color:#6c757d">Filter:</small> <select onchange="location.href=' .
-    s(json_encode((new moodle_url('/local/trainingpathways/assign.php'))->out(false))) .
-    ' + \'?filter_pathway=\' + encodeURIComponent(this.value)" style="border:1px solid' .
-    ' #ced4da;border-radius:4px;padding:0.25rem 0.5rem;font-size:0.85rem"> <option value="0">' .
-    get_string('filter_all', 'local_trainingpathways') . '</option> ';
-
-foreach ($pathways as $pw) {
-    echo ' <option value="' . $pw->id . '" ' . (($filterpath == $pw->id) ? 'selected' : '') . '> ' . s($pw->name) .
-        ' </option> ';
-}
-echo ' </select> </div> </div> ';
-
-if (empty($assignments)) {
-    echo ' <div class="tp-empty-state"><div class="icon">&#128100;</div><p>No assignments' .
-        ' yet.</p></div> ';
-} else {
-    echo '<div style="overflow-x:auto"> <table class="tp-team-table"> <thead> <tr>' .
-        ' <th>Employee</th> <th>Pathway</th> <th>Assigned</th> <th>Target Date</th>' .
-        ' <th>Progress</th> <th></th> </tr> </thead> <tbody> ';
-
-    foreach ($assignments as $a) {
-        $prog = local_trainingpathways_assignment_progress($a->id);
-        $colour = local_trainingpathways_colour_class($a->pathwaycolour);
-        $revokeurl = new moodle_url(
+$rows = [];
+foreach ($assignments as $a) {
+    $prog = local_trainingpathways_assignment_progress($a->id);
+    $rows[] = [
+        'fullname' => $a->fullname,
+        'email' => $a->email,
+        'pathwayname' => format_string($a->pathwayname),
+        'colour' => local_trainingpathways_colour_name($a->pathwaycolour),
+        'assigned' => userdate($a->timeassigned, $strdate),
+        'target' => $a->targetdate ? userdate($a->targetdate, $strdate) : '',
+        'overdue' => $a->targetdate && $a->targetdate < time() && $prog['percent'] < 100,
+        'percent' => $prog['percent'],
+        'viewurl' => (new moodle_url(
+            '/local/trainingpathways/view.php',
+            ['userid' => $a->userid, 'assignmentid' => $a->id]
+        ))->out(false),
+        'revokeurl' => (new moodle_url(
             '/local/trainingpathways/assign.php',
-            [
-                'revoke'  => $a->id,
-                'sesskey' => sesskey(),
-            ]
-        );
-            $targetstr = $a->targetdate ? userdate($a->targetdate, get_string('strftimedate', 'core_langconfig')) : '—';
-            $isoverdue = $a->targetdate && $a->targetdate < time() && $prog['percent'] < 100;
-
-        echo ' <tr> <td> <strong>' . s($a->fullname) . '</strong><br> <small style="color:#6c757d">' .
-            s($a->email) .
-            '</small> </td> <td> <span style="display:inline-flex;align-items:center;gap:0.4rem">' .
-            ' <span style="width:10px;height:10px;border-radius:50%;background:' . $colour .
-            ';flex-shrink:0"></span> ' . s($a->pathwayname) . ' </span> </td> <td><small>' .
-            userdate($a->timeassigned, '%d %b %Y') . '</small></td> <td> ';
-
-        if ($isoverdue) {
-            echo ' <span style="color:#c62828;font-size:0.82rem">&#9888; ' . $targetstr . '</span> ';
-        } else {
-            echo ' <small>' . $targetstr . '</small> ';
-        }
-        echo ' </td> <td> <div style="display:flex;align-items:center;gap:0.5rem">' .
-            ' <div class="tp-mini-bar-wrap"> <div class="tp-mini-bar" style="width:' . $prog['percent'] .
-            '%;background:' . $colour . '"></div> </div> <small style="white-space:nowrap">' . $prog['percent'] .
-            '%</small> </div> </td> <td> <a href="' .
-            (new moodle_url('/local/trainingpathways/view.php', ['userid' => $a->userid, 'assignmentid' => $a->id]))->out() .
-            '" class="tp-btn-sm" title="View progress">&#128202;</a> <a href="' . $revokeurl->out() .
-            '" class="tp-btn-sm danger" onclick="return confirm(' .
-            s(json_encode(get_string('revoke_confirm', 'local_trainingpathways'))) .
-            ')" title="Revoke assignment">&#215;</a> </td> </tr> ';
-    }
-    echo ' </tbody> </table> </div> ';
+            ['revoke' => $a->id, 'sesskey' => sesskey()]
+        ))->out(false),
+    ];
 }
-echo ' </div> <script>';
-echo <<<'JS'
 
-(function () {
-    var searchEl  = document.getElementById('tp-emp-search');
-    var listEl    = document.getElementById('tp-emp-list');
-    var countEl   = document.getElementById('tp-emp-count');
-    var noResult  = document.getElementById('tp-emp-noresult');
-    var selAllBtn = document.getElementById('tp-emp-selectall');
-    var clearBtn  = document.getElementById('tp-emp-clearall');
-    if (!searchEl || !listEl) return;
+$scopenote = '';
+$clientfilter = '';
+if ($audience->mode() === \local_trainingpathways\local\audience::ALL) {
+    $clientfilter = \local_trainingpathways\local\audience::filter_selector(new moodle_url('/local/trainingpathways/assign.php'));
+} else if ($audience->mode() === \local_trainingpathways\local\audience::TEAM) {
+    $scopenote = get_string('team_scope_note', 'local_trainingpathways');
+}
 
-    function updateCount() {
-        var n = listEl.querySelectorAll('input[type="checkbox"]:checked').length;
-        countEl.textContent = n + (n === 1 ? ' employee selected' : ' employees selected');
-    }
+$templatecontext = [
+    'tabs' => local_trainingpathways_header_html('assign'),
+    'clientfilter' => $clientfilter,
+    'scopenote' => $scopenote,
+    'help' => local_trainingpathways_help_context('assign', 4, true),
+    'notice' => $notice,
+    'actionurl' => (new moodle_url('/local/trainingpathways/assign.php'))->out(false),
+    'sesskey' => sesskey(),
+    'pathways' => $pathwayoptions,
+    'users' => $users,
+    'assignments' => $rows,
+    'hasassignments' => !empty($rows),
+    'assignmentcount' => count($rows),
+];
 
-    function setCheckedStyle(item) {
-        var cb = item.querySelector('input[type="checkbox"]');
-        if (cb && cb.checked) {
-            item.classList.add('tp-emp-item-checked');
-        } else {
-            item.classList.remove('tp-emp-item-checked');
-        }
-    }
-
-    searchEl.addEventListener('input', function () {
-        var q = this.value.toLowerCase().trim();
-        var items = listEl.querySelectorAll('.tp-emp-item');
-        var visible = 0;
-        items.forEach(function (item) {
-            var show = !q || item.textContent.toLowerCase().indexOf(q) !== -1;
-            item.style.display = show ? '' : 'none';
-            if (show) visible++;
-        });
-        noResult.style.display = (visible === 0) ? '' : 'none';
-    });
-
-    listEl.addEventListener('change', function (e) {
-        if (e.target && e.target.type === 'checkbox') {
-            var item = e.target.parentNode;
-            if (item && item.classList.contains('tp-emp-item')) setCheckedStyle(item);
-            updateCount();
-        }
-    });
-
-    selAllBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        listEl.querySelectorAll('.tp-emp-item').forEach(function (item) {
-            if (item.style.display !== 'none') {
-                var cb = item.querySelector('input[type="checkbox"]');
-                if (cb) { cb.checked = true; setCheckedStyle(item); }
-            }
-        });
-        updateCount();
-    });
-
-    clearBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        listEl.querySelectorAll('.tp-emp-item').forEach(function (item) {
-            var cb = item.querySelector('input[type="checkbox"]');
-            if (cb) { cb.checked = false; setCheckedStyle(item); }
-        });
-        updateCount();
-    });
-
-    // Validate at least one employee ticked before submit
-    var form = searchEl.closest('form');
-    if (form) {
-        form.addEventListener('submit', function (e) {
-            var checked = listEl.querySelectorAll('input[type="checkbox"]:checked').length;
-            if (checked === 0) {
-                e.preventDefault();
-                searchEl.focus();
-                searchEl.style.borderColor = '#dc3545';
-                countEl.style.color = '#dc3545';
-                countEl.textContent = 'Please select at least one employee.';
-                setTimeout(function () {
-                    searchEl.style.borderColor = '';
-                    countEl.style.color = '#495057';
-                    updateCount();
-                }, 3000);
-            }
-        });
-    }
-})();
-
-JS;
-echo '</script> ' . $OUTPUT->footer();
+$PAGE->requires->js_call_amd('local_trainingpathways/confirm', 'init');
+$PAGE->requires->js_call_amd('local_trainingpathways/assign', 'init');
+$PAGE->requires->js_call_amd('local_trainingpathways/filters', 'init');
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_trainingpathways/assign', $templatecontext);
+echo $OUTPUT->footer();

@@ -17,7 +17,7 @@
 /**
  * Extend Moodle navigation with Training Pathways links.
  * @package    local_trainingpathways
- * @copyright  2026 LMS-Labs
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -228,13 +228,12 @@ function local_trainingpathways_stage_status(array $tasks, array $progressmap): 
 }
 
 /**
- * Colour CSS class map.
+ * The pathway colours offered in the editor, name => hex.
  *
- * @param string $colour Pathway colour name.
- * @return string
+ * @return array<string, string>
  */
-function local_trainingpathways_colour_class(string $colour): string {
-    $map = [
+function local_trainingpathways_colours(): array {
+    return [
         'blue'   => '#1565c0',
         'green'  => '#2e7d32',
         'purple' => '#6a1b9a',
@@ -243,14 +242,35 @@ function local_trainingpathways_colour_class(string $colour): string {
         'red'    => '#c62828',
         'grey'   => '#546e7a',
     ];
-    return $map[$colour] ?? $map['blue'];
 }
 
 /**
- * Task type icon HTML (text-based, no image dependencies).
+ * A known colour name for a stored pathway colour (blue when unknown).
+ *
+ * The name is used in the CSS class tp-colour-<name>, defined in styles.css.
+ *
+ * @param string|null $colour Pathway colour name.
+ * @return string
+ */
+function local_trainingpathways_colour_name(?string $colour): string {
+    return array_key_exists((string)$colour, local_trainingpathways_colours()) ? (string)$colour : 'blue';
+}
+
+/**
+ * Hex value of a pathway colour (kept for other LMS Labs plugins that call it).
+ *
+ * @param string $colour Pathway colour name.
+ * @return string
+ */
+function local_trainingpathways_colour_class(string $colour): string {
+    return local_trainingpathways_colours()[local_trainingpathways_colour_name($colour)];
+}
+
+/**
+ * Task type icon (a text symbol, no image dependencies).
  *
  * @param string $tasktype Task type.
- * @return string
+ * @return string HTML entity.
  */
 function local_trainingpathways_task_icon(string $tasktype): string {
     $icons = [
@@ -265,44 +285,72 @@ function local_trainingpathways_task_icon(string $tasktype): string {
 }
 
 /**
- * Render the standard plugin header/nav tabs.
+ * The plugin's navigation tabs, rendered from templates/tabs.mustache.
  *
  * @param string $activetab Tab to show as active.
+ * @return string HTML.
  */
-function local_trainingpathways_render_header(string $activetab = 'view'): void {
+function local_trainingpathways_header_html(string $activetab = 'view'): string {
     global $OUTPUT;
     $context = context_system::instance();
     $canmanage  = has_capability('local/trainingpathways:manage', $context);
     $canviewall = has_capability('local/trainingpathways:viewall', $context);
 
-    echo '<div class="tp-nav-tabs mb-4" style="border-bottom:2px solid #dee2e6;display:flex;gap:0;flex-wrap:wrap">';
-
     $tabs = [];
     if (has_capability('local/trainingpathways:view', $context)) {
-        $tabs[] = ['key' => 'view', 'url' => 'view.php', 'label' => '&#127775; My Pathway'];
+        $tabs[] = ['key' => 'view', 'url' => 'view.php', 'label' => get_string('nav_my_pathway', 'local_trainingpathways')];
     }
     $oversees = $canviewall || \local_trainingpathways\local\audience::current(0)->oversees();
     if ($oversees || $canmanage) {
-        $tabs[] = ['key' => 'dashboard', 'url' => 'dashboard.php', 'label' => '&#128202; Team Dashboard'];
+        $tabs[] = ['key' => 'dashboard', 'url' => 'dashboard.php', 'label' => get_string('nav_team', 'local_trainingpathways')];
     }
     if ($canmanage) {
-        $tabs[] = ['key' => 'manage', 'url' => 'manage.php', 'label' => '&#9881; Manage Pathways'];
+        $tabs[] = ['key' => 'manage', 'url' => 'manage.php', 'label' => get_string('nav_manage', 'local_trainingpathways')];
     }
     if ($canmanage || ($oversees && has_capability('local/trainingpathways:assign', $context))) {
-        $tabs[] = ['key' => 'assign', 'url' => 'assign.php', 'label' => '&#128100; Assign'];
+        $tabs[] = ['key' => 'assign', 'url' => 'assign.php', 'label' => get_string('nav_assign', 'local_trainingpathways')];
     }
+    foreach ($tabs as &$tab) {
+        $tab['active'] = ($tab['key'] === $activetab);
+        $tab['url'] = (new moodle_url('/local/trainingpathways/' . $tab['url']))->out(false);
+    }
+    unset($tab);
+    return $OUTPUT->render_from_template('local_trainingpathways/tabs', ['tabs' => $tabs]);
+}
 
-    foreach ($tabs as $tab) {
-        $active = ($tab['key'] === $activetab);
-        $style  = $active
-            ? 'background:#fff;border:2px solid #dee2e6;border-bottom-color:#fff;margin-bottom:-2px;font-weight:600;color:#1565c0'
-            : 'background:transparent;border:2px solid transparent;color:#495057';
-        $url = new moodle_url('/local/trainingpathways/' . $tab['url']);
-        echo '<a href="' . $url->out() . '" style="padding:0.6rem 1.2rem;text-decoration:none;font-size:0.9rem;'
-            . 'border-radius:4px 4px 0 0;white-space:nowrap;' . $style . '">'
-            . $tab['label'] . '</a>';
+/**
+ * Print the plugin's navigation tabs.
+ *
+ * @param string $activetab Tab to show as active.
+ */
+function local_trainingpathways_render_header(string $activetab = 'view'): void {
+    echo local_trainingpathways_header_html($activetab);
+}
+
+/**
+ * Context for templates/help_box.mustache from language strings.
+ *
+ * Strings used: help_<key>_title, help_<key>_intro, help_<key>_step1..N, help_<key>_tip (optional).
+ *
+ * @param string $key Help box key.
+ * @param int $steps Number of steps.
+ * @param bool $open Whether the box starts open.
+ * @param bool $tip Whether there is a tip string.
+ * @return array
+ */
+function local_trainingpathways_help_context(string $key, int $steps, bool $open = false, bool $tip = true): array {
+    $c = 'local_trainingpathways';
+    $context = [
+        'open' => $open,
+        'title' => get_string("help_{$key}_title", $c),
+        'intro' => get_string("help_{$key}_intro", $c),
+        'steps' => [],
+        'tip' => $tip ? get_string("help_{$key}_tip", $c) : '',
+    ];
+    for ($i = 1; $i <= $steps; $i++) {
+        $context['steps'][] = ['num' => $i, 'text' => get_string("help_{$key}_step{$i}", $c)];
     }
-    echo '</div>';
+    return $context;
 }
 
 /**
@@ -325,4 +373,37 @@ function local_trainingpathways_group_tasks(array $values): array {
     }
     unset($tasks);
     return $grouped;
+}
+
+/**
+ * Template context for one task row of the pathway editor.
+ *
+ * @param string $si Stage index (or a placeholder).
+ * @param string $ti Task index (or a placeholder).
+ * @param stdClass|null $task Task record, or null for an empty row.
+ * @param array $tasktypes Task type => label.
+ * @param array $allcourses Course id => name.
+ * @return array
+ */
+function local_trainingpathways_editor_task_context(string $si, string $ti, $task, array $tasktypes, array $allcourses): array {
+    $type = $task->tasktype ?? 'task';
+    $types = [];
+    foreach ($tasktypes as $value => $label) {
+        $types[] = ['value' => $value, 'label' => $label, 'selected' => $type === $value];
+    }
+    $courses = [];
+    foreach ($allcourses as $cid => $cname) {
+        $courses[] = ['id' => $cid, 'name' => format_string($cname), 'selected' => (int)($task->courseid ?? 0) === (int)$cid];
+    }
+    return [
+        'si' => $si,
+        'ti' => $ti,
+        'name' => $task->name ?? '',
+        'types' => $types,
+        'courses' => $courses,
+        'showcourse' => in_array($type, ['course', 'quiz'], true),
+        'showurl' => in_array($type, ['video', 'document'], true),
+        'url' => $task->resourceurl ?? '',
+        'required' => (bool)($task->required ?? 1),
+    ];
 }
